@@ -76,6 +76,23 @@ button{cursor:pointer}
 .ajbgs:has(input:checked){border-color:var(--gold-bright);background:var(--gold-soft);font-weight:600}
 .pnodak{white-space:pre-line}
 .msdug{display:flex;gap:10px}
+.mskl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:10px}
+.msk{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-left:5px solid #d32f2f;border-radius:8px;background:var(--bg)}
+.msk.geldi{border-left-color:var(--ok)}
+.msk.cikti{border-left-color:var(--muted)}
+.msk b{font-size:15px}
+.msk .mss{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.msk .mss i{font-style:normal;font-weight:600;color:var(--ink)}
+.msk .msbtn{height:46px;padding:0 16px;font-size:15px}
+.pnms3 .pnmss{display:flex;gap:6px;align-items:baseline;color:var(--ink)}
+.pnms3 .pnmss i{min-width:62px;color:var(--muted);font-size:11px}
+.pnms3 .pnmss.yok{color:#c62828}
+.pnms3 .pnmss em{margin-left:auto}
+.pnms.pnms3.yok span{color:inherit}
+.pnms.pnms3.yok .pnmss.yok{color:#c62828}
+.pnmsl:has(.pnms3){grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.pnms3 .pnmss{white-space:nowrap}
+@media (max-width:640px){.pnmsl:has(.pnms3){grid-template-columns:1fr}.pnms.pnms3{padding:6px 10px}}
 .msbtn{height:52px;padding:0 28px;font-size:16px}
 .mst{min-width:0;width:100%}
 .mst tr.yok td{color:var(--muted)}
@@ -5722,10 +5739,17 @@ function uyariRozet(id){
    Yönetici günü ve departmanı seçerek herkesin saatlerini görür, gerekirse düzeltir. */
 function msYeni(){return {tarih:todayStr(),dep:'',rows:[],kendi:[],kontrol:{},knot:{},yuklu:false,bekle:false,hata:'',mesgul:false,duz:null,sira:0};}
 var ms=msYeni();
+/* Her departman girişinde üç kişi: müdür, personel 1, personel 2 (mesai.kisi = 1..3) */
+var MS_KISI=[1,2,3],MS_KOK={satis:['Satış','Müdürü','Personeli'],idari:['İdari','Müdür','Personel'],finans:['Finans','Müdürü','Personeli'],isletme:['İşletme','Müdürü','Personeli']};
+function msKisiAd(dep,n){var k=MS_KOK[dep]||[(DEPARTMAN[dep]||{}).ad||'','Müdürü','Personeli'];return k[0]+' '+(n<=1?k[1]:k[2]+' '+(n-1));}
+function msKisiKisa(n){return n<=1?'Müdür':'Personel '+(n-1);}
+function msNo(r){var n=+(r&&r.kisi)||1;return n>=1&&n<=3?n:1;}
+function msAnahtar(r){return r.kullanici+'_'+msNo(r);}
+function msSlotlar(){var o=[];msKisiler().forEach(function(k){MS_KISI.forEach(function(n){o.push({k:k,n:n,id:k.id+'_'+n,ad:msKisiAd(k.departman,n)});});});return o;}
 function msIdari(){return !!(st.me&&!st.admin&&st.me.departman==='idari');}
 function msErisim(){return !!(st.me&&st.oturum==='ok'&&(st.admin||DEPARTMAN[st.me.departman]));}
 function msHata(e){var c=(e&&e.code)||'',m=(e&&e.message)||'';
-  if(c==='42P01'||c==='PGRST205'||c==='PGRST202'||/mesai/.test(m)&&/does not exist|schema cache|could not find/i.test(m))return 'Mesai için veritabanı güncellemesi (9) henüz yapılmamış. Yöneticinize haber verin.';
+  if(c==='42P01'||c==='42703'||c==='PGRST205'||c==='PGRST202'||c==='PGRST204'||/mesai/.test(m)&&/does not exist|schema cache|could not find/i.test(m))return 'Mesai için veritabanı güncellemesi (11) henüz yapılmamış. Yöneticinize haber verin.';
   return hataMetni(e);}
 function msSure(g,c){if(!g||!c)return '';var d=Math.round((new Date(c)-new Date(g))/60000);if(d<0)return '';return Math.floor(d/60)+' sa '+pad(d%60)+' dk';}
 function msDak(g,c){if(!g||!c)return 0;var d=Math.round((new Date(c)-new Date(g))/60000);return d>0?d:0;}
@@ -5760,17 +5784,20 @@ function msCiz(){
   el.innerHTML=h;
 }
 function msKendiHtml(){
-  var bugun=todayStr(),b=null;ms.kendi.forEach(function(r){if(r.tarih===bugun)b=r;});
-  var h='<section class="ablok" id="ms-bugun"><h2>Bugün</h2><div class="tiles kucuk pnks"><div class="tile"><span class="tl">İşe geliş</span><span class="tv" id="ms-giris">'+msSaat(b&&b.giris)+'</span></div>'+
-    '<div class="tile"><span class="tl">İşten çıkış</span><span class="tv" id="ms-cikis">'+msSaat(b&&b.cikis)+'</span></div>'+
-    '<div class="tile"><span class="tl">Süre</span><span class="tv" id="ms-sure">'+(msSure(b&&b.giris,b&&b.cikis)||'—')+'</span></div></div><div class="msdug">';
-  if(!b||!b.giris)h+='<button type="button" class="btn primary msbtn" id="ms-gel"'+(ms.mesgul?' disabled':'')+'>İşe geldim</button>';
-  else h+='<button type="button" class="btn primary msbtn" id="ms-cik"'+(ms.mesgul?' disabled':'')+'>'+(b.cikis?'Çıkış saatini yenile':'İşten çıkıyorum')+'</button>';
-  h+='</div><p class="fine">Saat, düğmeye bastığınız an sunucudan alınır. Yanlışlık olursa yöneticiye bildirin.</p></section>';
+  var bugun=todayStr(),b={},dep=st.me.departman;ms.kendi.forEach(function(r){if(r.tarih===bugun)b[msNo(r)]=r;});
+  var h='<section class="ablok" id="ms-bugun"><h2>Bugün</h2><div class="mskl">';
+  MS_KISI.forEach(function(n){
+    var r=b[n],g=r&&r.giris;
+    h+='<div class="msk'+(g?(r.cikis?' cikti':' geldi'):'')+'" data-mskendi="'+n+'"><b>'+esc(msKisiAd(dep,n))+'</b>'+
+       '<span class="mss">Geliş <i id="ms-giris-'+n+'">'+msSaat(g)+'</i> · Çıkış <i id="ms-cikis-'+n+'">'+msSaat(r&&r.cikis)+'</i>'+(msSure(g,r&&r.cikis)?' · <i id="ms-sure-'+n+'">'+msSure(g,r.cikis)+'</i>':'')+'</span>'+
+       (!g?'<button type="button" class="btn primary msbtn" id="ms-gel-'+n+'" data-msgel="'+n+'"'+(ms.mesgul?' disabled':'')+'>İşe geldim</button>'
+          :'<button type="button" class="btn'+(r.cikis?'':' primary')+' msbtn" id="ms-cik-'+n+'" data-mscik="'+n+'"'+(ms.mesgul?' disabled':'')+'>'+(r.cikis?'Çıkış saatini yenile':'İşten çıkıyorum')+'</button>')+'</div>';
+  });
+  h+='</div><p class="fine">Herkes kendi satırındaki düğmeye basar. Saat, düğmeye basıldığı an sunucudan alınır. Yanlışlık olursa yöneticiye bildirin.</p></section>';
   h+='<section class="ablok"><h2>Son 30 gün</h2>';
   if(!ms.kendi.length)h+='<p class="fine">Henüz kayıt yok.</p>';
-  else{h+='<div class="scroll"><table class="liste mst" id="ms-gecmis"><thead><tr><th>Tarih</th><th>Geliş</th><th>Çıkış</th><th class="num">Süre</th></tr></thead><tbody>';
-    ms.kendi.forEach(function(r){h+='<tr><td>'+fmtKisa(r.tarih)+' '+GUN_KISA[dow(r.tarih)]+'</td><td>'+msSaat(r.giris)+'</td><td>'+msSaat(r.cikis)+'</td><td class="num">'+(msSure(r.giris,r.cikis)||'—')+'</td></tr>';});
+  else{h+='<div class="scroll"><table class="liste mst" id="ms-gecmis"><thead><tr><th>Tarih</th><th>Kişi</th><th>Geliş</th><th>Çıkış</th><th class="num">Süre</th></tr></thead><tbody>';
+    ms.kendi.slice().sort(function(x,y){return x.tarih<y.tarih?1:x.tarih>y.tarih?-1:msNo(x)-msNo(y);}).forEach(function(r){h+='<tr><td>'+fmtKisa(r.tarih)+' '+GUN_KISA[dow(r.tarih)]+'</td><td>'+esc(msKisiAd(dep,msNo(r)))+'</td><td>'+msSaat(r.giris)+'</td><td>'+msSaat(r.cikis)+'</td><td class="num">'+(msSure(r.giris,r.cikis)||'—')+'</td></tr>';});
     h+='</tbody></table></div>';}
   return h+'</section>';
 }
@@ -5779,8 +5806,8 @@ function msKisiler(){
     .sort(function(a,b){return DEP_SIRA.indexOf(a.departman)-DEP_SIRA.indexOf(b.departman)||String(a.ad||'').localeCompare(String(b.ad||''),'tr');});
 }
 function msYoneticiHtml(){
-  var gun=ms.tarih,kisi=msKisiler(),bul={},hafta={};
-  ms.rows.forEach(function(r){if(r.tarih===gun)bul[r.kullanici]=r;(hafta[r.kullanici]||(hafta[r.kullanici]={g:0,d:0}));hafta[r.kullanici].g+=r.giris?1:0;hafta[r.kullanici].d+=msDak(r.giris,r.cikis);});
+  var gun=ms.tarih,kisi=msSlotlar(),bul={},hafta={};
+  ms.rows.forEach(function(r){var a=msAnahtar(r);if(r.tarih===gun)bul[a]=r;(hafta[a]||(hafta[a]={g:0,d:0}));hafta[a].g+=r.giris?1:0;hafta[a].d+=msDak(r.giris,r.cikis);});
   var gelen=kisi.filter(function(k){return bul[k.id]&&bul[k.id].giris;}).length;
   var h='<div class="lgsuz"><button type="button" class="nbtn arrow" data-msgun="-1" aria-label="Önceki gün">&#8249;</button><input type="date" id="ms-tarih" value="'+gun+'" max="'+todayStr()+'"><button type="button" class="nbtn arrow" data-msgun="1" aria-label="Sonraki gün"'+(gun>=todayStr()?' disabled':'')+'>&#8250;</button>'+
     '<select id="ms-dep" aria-label="Departman"><option value="">Tüm departmanlar</option>'+DEP_SIRA.map(function(d){return '<option value="'+d+'"'+(ms.dep===d?' selected':'')+'>'+esc(DEPARTMAN[d].ad)+'</option>';}).join('')+'</select>'+
@@ -5790,12 +5817,12 @@ function msYoneticiHtml(){
   h+='<div class="scroll"><table class="liste mst" id="ms-tablo"><thead><tr><th>Kişi</th><th>Departman</th><th>Geliş</th><th>Çıkış</th><th class="num">Süre</th><th class="num">Son 7 gün</th><th>İdari kontrol</th><th></th></tr></thead><tbody>';
   kisi.forEach(function(k){
     var r=bul[k.id],w=hafta[k.id]||{g:0,d:0},duz=ms.duz&&ms.duz.id===k.id;
-    h+='<tr data-mskisi="'+k.id+'"'+(r&&r.giris?'':' class="yok"')+'><td><b>'+esc(k.ad||k.eposta)+'</b></td><td>'+esc(DEPARTMAN[k.departman].ad)+'</td>';
+    h+='<tr data-mskisi="'+k.id+'"'+(r&&r.giris?'':' class="yok"')+'><td><b>'+esc(k.ad)+'</b></td><td>'+esc(DEPARTMAN[k.k.departman].ad)+'</td>';
     if(duz)h+='<td><input type="time" id="ms-d-giris" value="'+(r&&r.giris?lgSaat(r.giris):'')+'"></td><td><input type="time" id="ms-d-cikis" value="'+(r&&r.cikis?lgSaat(r.cikis):'')+'"></td><td></td><td></td><td></td><td><button type="button" class="btn kucuk primary" id="ms-d-kaydet">Kaydet</button> <button type="button" class="btn kucuk" id="ms-d-vazgec">Vazgeç</button></td>';
     else h+='<td>'+(r&&r.giris?lgSaat(r.giris):'<span class="kbad">gelmedi</span>')+'</td><td>'+msSaat(r&&r.cikis)+'</td><td class="num">'+(msSure(r&&r.giris,r&&r.cikis)||'—')+'</td><td class="num">'+w.g+' gün · '+Math.floor(w.d/60)+' sa</td><td>'+msKontrolRozet(r)+'</td><td>'+(r?'<button type="button" class="btn kucuk" data-msduz="'+k.id+'">Düzelt</button>':'')+'</td>';
     h+='</tr>';
   });
-  return h+'</tbody></table></div><p class="fine">Saatleri kişiler kendisi girer; yalnızca düzeltme gerekirse "Düzelt" kullanın (işlem kaydına yazılır). Son 7 gün seçili güne kadar sayılır.</p>';
+  return h+'</tbody></table></div><p class="fine">Her departmanda müdür ve iki personel ayrı satırdadır; saatleri kendileri girer; yalnızca düzeltme gerekirse "Düzelt" kullanın (işlem kaydına yazılır). Son 7 gün seçili güne kadar sayılır.</p>';
 }
 function msKontrolRozet(r){
   if(!r||!r.giris)return '';
@@ -5805,14 +5832,14 @@ function msKontrolRozet(r){
 }
 /* İdari müdürün kontrol listesi: seçili gün, kendisi hariç herkes */
 function msKontrolHtml(){
-  var gun=ms.tarih,kisi=msKisiler(),bul={};ms.rows.forEach(function(r){if(r.tarih===gun)bul[r.kullanici]=r;});
+  var gun=ms.tarih,kisi=msSlotlar(),bul={};ms.rows.forEach(function(r){if(r.tarih===gun)bul[msAnahtar(r)]=r;});
   var h='<section class="ablok" id="ms-kontrol"><h2>Mesai kontrolü</h2><p class="fine">Saatleri kontrol edip "Uygun" ya da "Sorunlu" işaretleyin. İşaretleriniz yalnızca yöneticiye ve size görünür.</p>'+
     '<div class="lgsuz"><button type="button" class="nbtn arrow" data-msgun="-1" aria-label="Önceki gün">&#8249;</button><input type="date" id="ms-tarih" value="'+gun+'" max="'+todayStr()+'"><button type="button" class="nbtn arrow" data-msgun="1" aria-label="Sonraki gün"'+(gun>=todayStr()?' disabled':'')+'>&#8250;</button></div>';
   if(!kisi.length)return h+'<p class="fine">Kontrol edilecek kullanıcı yok.</p></section>';
   h+='<div class="scroll"><table class="liste mst" id="ms-ktablo"><thead><tr><th>Kişi</th><th>Departman</th><th>Geliş</th><th>Çıkış</th><th class="num">Süre</th><th>Kontrol</th></tr></thead><tbody>';
   kisi.forEach(function(k){
     var r=bul[k.id],kt=r&&ms.kontrol[r.id],nt=ms.knot[k.id];
-    h+='<tr data-mskk="'+k.id+'"'+(r&&r.giris?'':' class="yok"')+'><td><b>'+esc(k.ad||k.eposta)+'</b></td><td>'+esc(DEPARTMAN[k.departman].ad)+'</td><td>'+(r&&r.giris?lgSaat(r.giris):'<span class="kbad">gelmedi</span>')+'</td><td>'+msSaat(r&&r.cikis)+'</td><td class="num">'+(msSure(r&&r.giris,r&&r.cikis)||'—')+'</td><td>';
+    h+='<tr data-mskk="'+k.id+'"'+(r&&r.giris?'':' class="yok"')+'><td><b>'+esc(k.ad)+'</b></td><td>'+esc(DEPARTMAN[k.k.departman].ad)+'</td><td>'+(r&&r.giris?lgSaat(r.giris):'<span class="kbad">gelmedi</span>')+'</td><td>'+msSaat(r&&r.cikis)+'</td><td class="num">'+(msSure(r&&r.giris,r&&r.cikis)||'—')+'</td><td>';
     if(r&&r.giris){
       h+='<div class="mskd"><button type="button" class="btn kucuk'+(kt&&kt.durum==='uygun'?' primary':'')+'" data-mskont="'+r.id+'" data-durum="uygun">✓ Uygun</button>'+
          '<button type="button" class="btn kucuk'+(kt&&kt.durum==='sorunlu'?' tehlike dolu':'')+'" data-msnotac="'+k.id+'">✗ Sorunlu</button>'+(kt?'<button type="button" class="lnk" data-mskont="'+r.id+'" data-durum="">kaldır</button>':'')+'</div>';
@@ -5830,18 +5857,18 @@ function msKontrolYaz(id,durum,notu){
   },function(e){toast(msHata(e));});
 }
 function msIso(gun,saat){return saat?new Date(gun+'T'+saat+':00+03:00').toISOString():null;}
-function msDamga(islem){
+function msDamga(islem,kisi){
   if(ms.mesgul)return;ms.mesgul=true;msCiz();
-  sb.rpc('mesai_damga',{p_islem:islem}).then(function(r){
+  sb.rpc('mesai_damga',{p_islem:islem,p_kisi:kisi||1}).then(function(r){
     ms.mesgul=false;
     if(r.error){toast(msHata(r.error));msCiz();return;}
-    toast(islem==='giris'?'İşe geliş saatiniz kaydedildi.':'İşten çıkış saatiniz kaydedildi.');msYukle();
+    toast(msKisiAd(st.me.departman,kisi||1)+(islem==='giris'?' · işe geliş kaydedildi.':' · işten çıkış kaydedildi.'));msYukle();
   },function(e){ms.mesgul=false;toast(msHata(e));msCiz();});
 }
 $('ms').addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b||b.disabled)return;var a;
-  if(b.id==='ms-gel'){msDamga('giris');return;}
-  if(b.id==='ms-cik'){msDamga('cikis');return;}
+  if((a=b.getAttribute('data-msgel'))){msDamga('giris',+a);return;}
+  if((a=b.getAttribute('data-mscik'))){msDamga('cikis',+a);return;}
   if(b.id==='ms-yenile'){msYukle();return;}
   if((a=b.getAttribute('data-msnotac'))){ms.knot[a]=!ms.knot[a];msCiz();var i=$('ms-not-'+a);if(i)i.focus();return;}
   if(b.hasAttribute('data-mskont')){var nk=b.getAttribute('data-notk'),nv=nk&&$('ms-not-'+nk)?$('ms-not-'+nk).value.trim():'';if(nk)ms.knot[nk]=false;msKontrolYaz(b.getAttribute('data-mskont'),b.getAttribute('data-durum'),nv);return;}
@@ -5849,7 +5876,7 @@ $('ms').addEventListener('click',function(ev){
   if((a=b.getAttribute('data-msduz'))){ms.duz={id:a};msCiz();return;}
   if(b.id==='ms-d-vazgec'){ms.duz=null;msCiz();return;}
   if(b.id==='ms-d-kaydet'){
-    var k=ms.duz&&ms.duz.id,r=null;ms.rows.forEach(function(x){if(x.tarih===ms.tarih&&x.kullanici===k)r=x;});if(!r)return;
+    var k=ms.duz&&ms.duz.id,r=null;ms.rows.forEach(function(x){if(x.tarih===ms.tarih&&msAnahtar(x)===k)r=x;});if(!r)return;
     var g=msIso(ms.tarih,$('ms-d-giris').value),c=msIso(ms.tarih,$('ms-d-cikis').value);
     if(g&&c&&c<g){toast('Çıkış saati gelişten önce olamaz.');return;}
     b.disabled=true;
@@ -6562,7 +6589,7 @@ function pnSalonHtml(){
 }
 /* Mesai: departman kullanıcılarının geliş / çıkış saatleri; oklarla önceki günlere bakılır */
 function pnMesaiOku(tarih){
-  return sb.from('mesai').select('id,kullanici,giris,cikis').eq('tarih',tarih).then(function(r){
+  return sb.from('mesai').select('*').eq('tarih',tarih).then(function(r){
     if(r.error||!r.data||!r.data.length)return r.error?{data:null,error:r.error}:r;
     return sb.from('mesai_kontrol').select('mesai_id,durum,notlar').in('mesai_id',r.data.map(function(x){return x.id;})).then(function(k){
       var m={};(k.data||[]).forEach(function(x){m[x.mesai_id]=x;});r.data.forEach(function(x){x.kontrol=m[x.id]||null;});return r;},function(){return r;});
@@ -6585,11 +6612,16 @@ function pnMesaiHtml(){
     (bg?'':'<button type="button" class="nbtn" id="pn-ms-bugun">Bugün</button>')+'</div>';
   if(veri===undefined)return h+'<p class="fine">Yükleniyor…</p></section>';
   if(!veri)return h+'<p class="fine" id="pn-ms-yok">Mesai okunamadı (veritabanı güncellemesi 9 yapılmamış olabilir).</p></section>';
-  var bul={};veri.forEach(function(r){bul[r.kullanici]=r;});
+  var bul={};veri.forEach(function(r){bul[msAnahtar(r)]=r;});
   var kisi=st.kullanicilar.filter(function(k){return k.aktif!==false&&k.rol!=='yonetici'&&DEPARTMAN[k.departman];}).sort(function(a,b){return DEP_SIRA.indexOf(a.departman)-DEP_SIRA.indexOf(b.departman);});
   if(!kisi.length)return h+'<p class="fine">Departmanı olan kullanıcı yok.</p></section>';
   h+='<div class="pnmsl">';
-  kisi.forEach(function(k){var r=bul[k.id];h+='<div class="pnms'+(r&&r.giris?'':' yok')+'" data-pnms="'+k.id+'"><b>'+esc(k.ad||k.eposta)+'</b><i>'+esc(DEPARTMAN[k.departman].ad)+'</i><span>'+(r&&r.giris?'Giriş '+lgSaat(r.giris)+' · Çıkış '+(r.cikis?lgSaat(r.cikis):'—'):'gelmedi')+'</span>'+(r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc(r.kontrol.notlar||'')+'">İdari: '+(r.kontrol.durum==='uygun'?'✓ uygun':'✗ sorunlu')+'</em>':'')+'</div>';});
+  kisi.forEach(function(k){
+    var gelen=MS_KISI.filter(function(n){var r=bul[k.id+'_'+n];return r&&r.giris;}).length;
+    h+='<div class="pnms pnms3'+(gelen?'':' yok')+'" data-pnmsdep="'+k.departman+'"><b>'+esc(DEPARTMAN[k.departman].ad)+'</b>';
+    MS_KISI.forEach(function(n){var r=bul[k.id+'_'+n],g=r&&r.giris;
+      h+='<span class="pnmss'+(g?'':' yok')+'" data-pnms="'+k.id+'_'+n+'"><i>'+msKisiKisa(n)+'</i>'+(g?lgSaat(r.giris)+' – '+(r.cikis?lgSaat(r.cikis):'…'):'gelmedi')+(r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc('İdari kontrol: '+(r.kontrol.durum==='uygun'?'uygun':'sorunlu')+(r.kontrol.notlar?' — '+r.kontrol.notlar:''))+'">'+(r.kontrol.durum==='uygun'?'✓':'✗')+'</em>':'')+'</span>';});
+    h+='</div>';});
   return h+'</div></section>';
 }
 /* Cari borçlar özeti: firmalar ve belediye ayrı */
