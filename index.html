@@ -85,7 +85,7 @@ button{cursor:pointer}
 .msk .mss i{font-style:normal;font-weight:600;color:var(--ink)}
 .msk .msbtn{height:46px;padding:0 16px;font-size:15px}
 .pnms3 .pnmss{display:flex;gap:6px;align-items:baseline;color:var(--ink)}
-.pnms3 .pnmss i{min-width:62px;color:var(--muted);font-size:11px}
+.pnms3 .pnmss i{min-width:104px;font-style:normal;color:var(--muted);font-size:11px}
 .pnms3 .pnmss.yok{color:#c62828}
 .pnms3 .pnmss em{margin-left:auto}
 .pnms.pnms3.yok span{color:inherit}
@@ -5739,13 +5739,24 @@ function uyariRozet(id){
    Yönetici günü ve departmanı seçerek herkesin saatlerini görür, gerekirse düzeltir. */
 function msYeni(){return {tarih:todayStr(),dep:'',rows:[],kendi:[],kontrol:{},knot:{},yuklu:false,bekle:false,hata:'',mesgul:false,duz:null,sira:0};}
 var ms=msYeni();
-/* Her departman girişinde üç kişi: müdür, personel 1, personel 2 (mesai.kisi = 1..3) */
-var MS_KISI=[1,2,3],MS_KOK={satis:['Satış','Müdürü','Personeli'],idari:['İdari','Müdür','Personel'],finans:['Finans','Müdürü','Personeli'],isletme:['İşletme','Müdürü','Personeli']};
-function msKisiAd(dep,n){var k=MS_KOK[dep]||[(DEPARTMAN[dep]||{}).ad||'','Müdürü','Personeli'];return k[0]+' '+(n<=1?k[1]:k[2]+' '+(n-1));}
-function msKisiKisa(n){return n<=1?'Müdür':'Personel '+(n-1);}
+/* Her departman girişinde çalışanlar adlarıyla ayrı satırdadır (mesai.kisi = sıra no). Adlar veritabanındaki mesai_kisi tablosundan okunur;
+   tablo boşsa departman tek satır olarak görünür. */
+var msKadro=null,msKadroBekle=null,MS_KOK={satis:['Satış','Müdürü','Personeli'],idari:['İdari','Müdür','Personel'],finans:['Finans','Müdürü','Personeli'],isletme:['İşletme','Müdürü','Personeli']};
+function msKadroYukle(zorla){
+  if(msKadro&&!zorla)return Promise.resolve(msKadro);
+  if(msKadroBekle)return msKadroBekle;
+  msKadroBekle=sb.from('mesai_kisi').select('departman,sira,ad').eq('aktif',true).order('sira').then(function(r){
+    msKadroBekle=null;var k={};
+    if(!r.error)(r.data||[]).forEach(function(x){if(x.ad)(k[x.departman]||(k[x.departman]=[])).push({n:+x.sira,ad:x.ad});});
+    if(!r.error)msKadro=k;return k;
+  },function(){msKadroBekle=null;return {};});
+  return msKadroBekle;
+}
+function msDepKisi(dep){var l=msKadro&&msKadro[dep];if(l&&l.length)return l;var k=MS_KOK[dep]||[(DEPARTMAN[dep]||{}).ad||'','Müdürü'];return [{n:1,ad:k[0]+' '+k[1]}];}
+function msKisiAd(dep,n){var l=msDepKisi(dep);for(var i=0;i<l.length;i++)if(l[i].n===n)return l[i].ad;return ((MS_KOK[dep]||[''])[0]+' '+n+'. kişi').trim();}
 function msNo(r){var n=+(r&&r.kisi)||1;return n>=1&&n<=3?n:1;}
 function msAnahtar(r){return r.kullanici+'_'+msNo(r);}
-function msSlotlar(){var o=[];msKisiler().forEach(function(k){MS_KISI.forEach(function(n){o.push({k:k,n:n,id:k.id+'_'+n,ad:msKisiAd(k.departman,n)});});});return o;}
+function msSlotlar(){var o=[];msKisiler().forEach(function(k){msDepKisi(k.departman).forEach(function(p){o.push({k:k,n:p.n,id:k.id+'_'+p.n,ad:p.ad});});});return o;}
 function msIdari(){return !!(st.me&&!st.admin&&st.me.departman==='idari');}
 function msErisim(){return !!(st.me&&st.oturum==='ok'&&(st.admin||DEPARTMAN[st.me.departman]));}
 function msHata(e){var c=(e&&e.code)||'',m=(e&&e.message)||'';
@@ -5760,6 +5771,7 @@ function msYukle(){
   var tum=st.admin||msIdari();
   var qs=[tum?sb.from('mesai').select('*').gte('tarih',pnGunEkle(ms.tarih,-6)).lte('tarih',ms.tarih).order('tarih',{ascending:false}):Promise.resolve({data:[]}),
           st.admin?Promise.resolve({data:[]}):sb.from('mesai').select('*').eq('kullanici',benId).gte('tarih',pnGunEkle(todayStr(),-30)).order('tarih',{ascending:false})];
+  qs.push(msKadroYukle());
   Promise.all(qs).then(function(r){
     if(sira!==ms.sira)return;
     if(r[0].error||r[1].error){ms.bekle=false;ms.hata=msHata(r[0].error||r[1].error);ms.yuklu=true;msCiz();return;}
@@ -5786,8 +5798,8 @@ function msCiz(){
 function msKendiHtml(){
   var bugun=todayStr(),b={},dep=st.me.departman;ms.kendi.forEach(function(r){if(r.tarih===bugun)b[msNo(r)]=r;});
   var h='<section class="ablok" id="ms-bugun"><h2>Bugün</h2><div class="mskl">';
-  MS_KISI.forEach(function(n){
-    var r=b[n],g=r&&r.giris;
+  msDepKisi(dep).forEach(function(p){
+    var n=p.n,r=b[n],g=r&&r.giris;
     h+='<div class="msk'+(g?(r.cikis?' cikti':' geldi'):'')+'" data-mskendi="'+n+'"><b>'+esc(msKisiAd(dep,n))+'</b>'+
        '<span class="mss">Geliş <i id="ms-giris-'+n+'">'+msSaat(g)+'</i> · Çıkış <i id="ms-cikis-'+n+'">'+msSaat(r&&r.cikis)+'</i>'+(msSure(g,r&&r.cikis)?' · <i id="ms-sure-'+n+'">'+msSure(g,r.cikis)+'</i>':'')+'</span>'+
        (!g?'<button type="button" class="btn primary msbtn" id="ms-gel-'+n+'" data-msgel="'+n+'"'+(ms.mesgul?' disabled':'')+'>İşe geldim</button>'
@@ -5822,7 +5834,7 @@ function msYoneticiHtml(){
     else h+='<td>'+(r&&r.giris?lgSaat(r.giris):'<span class="kbad">gelmedi</span>')+'</td><td>'+msSaat(r&&r.cikis)+'</td><td class="num">'+(msSure(r&&r.giris,r&&r.cikis)||'—')+'</td><td class="num">'+w.g+' gün · '+Math.floor(w.d/60)+' sa</td><td>'+msKontrolRozet(r)+'</td><td>'+(r?'<button type="button" class="btn kucuk" data-msduz="'+k.id+'">Düzelt</button>':'')+'</td>';
     h+='</tr>';
   });
-  return h+'</tbody></table></div><p class="fine">Her departmanda müdür ve iki personel ayrı satırdadır; saatleri kendileri girer; yalnızca düzeltme gerekirse "Düzelt" kullanın (işlem kaydına yazılır). Son 7 gün seçili güne kadar sayılır.</p>';
+  return h+'</tbody></table></div><p class="fine">Her çalışan ayrı satırdadır; saatleri kendileri girer; yalnızca düzeltme gerekirse "Düzelt" kullanın (işlem kaydına yazılır). Son 7 gün seçili güne kadar sayılır.</p>';
 }
 function msKontrolRozet(r){
   if(!r||!r.giris)return '';
@@ -6304,7 +6316,8 @@ function pnYukle(sessiz){
     hepsiniOku(function(){return sb.from('cari_firma').select('id,ad,unvan,tur,devreden,aktif').order('id');}).then(function(d){return {data:d,error:null};},function(e){return {data:null,error:e};}),
     hepsiniOku(function(){return sb.from('cari_ozet').select('*').order('firma_id');}).then(function(d){return {data:d,error:null};},function(e){return {data:null,error:e};}),
     sb.from('ajanda_gorev').select('id,departman,metin,yapildi,olusturma,tamamlanma').order('olusturma').then(function(r){return r.error?{data:null,error:r.error}:r;},function(e){return {data:null,error:e};}),
-    pnMesaiOku(bugun)
+    pnMesaiOku(bugun),
+    msKadroYukle()
   ]).then(function(r){
     if(sira!==pn.sira)return;
     pn.bekle=false;
@@ -6617,10 +6630,10 @@ function pnMesaiHtml(){
   if(!kisi.length)return h+'<p class="fine">Departmanı olan kullanıcı yok.</p></section>';
   h+='<div class="pnmsl">';
   kisi.forEach(function(k){
-    var gelen=MS_KISI.filter(function(n){var r=bul[k.id+'_'+n];return r&&r.giris;}).length;
+    var kl=msDepKisi(k.departman),gelen=kl.filter(function(p){var r=bul[k.id+'_'+p.n];return r&&r.giris;}).length;
     h+='<div class="pnms pnms3'+(gelen?'':' yok')+'" data-pnmsdep="'+k.departman+'"><b>'+esc(DEPARTMAN[k.departman].ad)+'</b>';
-    MS_KISI.forEach(function(n){var r=bul[k.id+'_'+n],g=r&&r.giris;
-      h+='<span class="pnmss'+(g?'':' yok')+'" data-pnms="'+k.id+'_'+n+'"><i>'+msKisiKisa(n)+'</i>'+(g?lgSaat(r.giris)+' – '+(r.cikis?lgSaat(r.cikis):'…'):'gelmedi')+(r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc('İdari kontrol: '+(r.kontrol.durum==='uygun'?'uygun':'sorunlu')+(r.kontrol.notlar?' — '+r.kontrol.notlar:''))+'">'+(r.kontrol.durum==='uygun'?'✓':'✗')+'</em>':'')+'</span>';});
+    kl.forEach(function(p){var n=p.n,r=bul[k.id+'_'+n],g=r&&r.giris;
+      h+='<span class="pnmss'+(g?'':' yok')+'" data-pnms="'+k.id+'_'+n+'"><i>'+esc(p.ad)+'</i>'+(g?lgSaat(r.giris)+' – '+(r.cikis?lgSaat(r.cikis):'…'):'gelmedi')+(r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc('İdari kontrol: '+(r.kontrol.durum==='uygun'?'uygun':'sorunlu')+(r.kontrol.notlar?' — '+r.kontrol.notlar:''))+'">'+(r.kontrol.durum==='uygun'?'✓':'✗')+'</em>':'')+'</span>';});
     h+='</div>';});
   return h+'</div></section>';
 }
