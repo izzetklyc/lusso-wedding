@@ -4111,12 +4111,38 @@ function grSuzulmus(){
     return true;
   });
   /* listeler görüşme tarihine göre yeni → eski; yalnızca "Bugün aranacak" takip tarihi yakın olan üstte */
-  rows.sort(function(a,b){
-    if(s==='bugun'){var x=a.takip||'9999',y=b.takip||'9999';if(x!==y)return x<y?-1:1;}
+  var sr=gr.sr;
+  function yeni(a,b){
     if(a.tarih!==b.tarih)return a.tarih<b.tarih?1:-1;
     return String(b.olusturma||'').localeCompare(String(a.olusturma||''));
+  }
+  rows.sort(function(a,b){
+    if(!sr){
+      if(s==='bugun'){var x=a.takip||'9999',y=b.takip||'9999';if(x!==y)return x<y?-1:1;}
+      return yeni(a,b);
+    }
+    var k=sr.k,va,vb,c=0;
+    if(k==='tarih')return sr.y*-yeni(a,b);
+    if(k==='musteri')c=String(a.musteri||'').localeCompare(String(b.musteri||''),'tr',{sensitivity:'base'});
+    else if(k==='durum')c=grDurumAd(a.durum).localeCompare(grDurumAd(b.durum),'tr');
+    else{
+      va=a[k];vb=b[k];
+      var ba=va==null||va==='',bb=vb==null||vb==='';
+      if(ba||bb){if(ba&&bb)return yeni(a,b);return ba?1:-1;}   /* boş olanlar her zaman sonda */
+      c=va<vb?-1:va>vb?1:0;
+    }
+    return c?sr.y*c:yeni(a,b);
   });
   return rows;
+}
+function grBaslik(k,ad,cls){
+  var sr=gr.sr||(gr.suz==='bugun'?{k:'takip',y:1}:{k:'tarih',y:-1}),akt=sr.k===k;
+  return '<th'+(cls?' class="'+cls+'"':'')+(akt?' aria-sort="'+(sr.y>0?'ascending':'descending')+'"':'')+'><button type="button" class="sirala'+(akt?' akt':'')+'" data-grsira="'+k+'" title="'+(akt?'Tersine çevir':'Buna göre sırala')+'">'+ad+'<i>'+(akt?(sr.y>0?'▲':'▼'):'')+'</i></button></th>';
+}
+function grSiraSec(k){
+  var sr=gr.sr||(gr.suz==='bugun'?{k:'takip',y:1}:{k:'tarih',y:-1});
+  gr.sr=sr.k===k?{k:k,y:-sr.y}:{k:k,y:(k==='tarih'||k==='teklif')?-1:1};
+  grCiz();
 }
 function grCiz(){
   var el=$('gr');if(!el)return;
@@ -4142,7 +4168,7 @@ function grCiz(){
   if(!gr.kayitlar.length)h+='<p class="fine" id="gr-bos">Henüz görüşme kaydı yok. Yukarıdaki formla ilk görüşmeyi yazın.</p>';
   else if(!rows.length)h+='<p class="fine" id="gr-bos">Bu listede kayıt yok.</p>';
   else{
-    h+='<div class="scroll"><table class="liste cr gr" id="gr-liste"><thead><tr><th>Görüşme</th><th>Müşteri</th><th>Organizasyon</th><th class="num">Kişi</th><th class="num">Teklif</th><th>Durum</th><th>Takip</th><th>Görüşen</th><th></th></tr></thead><tbody>';
+    h+='<div class="scroll"><table class="liste cr gr" id="gr-liste"><thead><tr>'+grBaslik('tarih','Görüşme tarihi')+grBaslik('musteri','Müşteri')+grBaslik('dusunulen','Organizasyon')+'<th class="num">Kişi</th>'+grBaslik('teklif','Teklif','num')+grBaslik('durum','Durum')+grBaslik('takip','Tekrar arama')+'<th>Görüşen</th><th></th></tr></thead><tbody>';
     rows.forEach(function(k){
       var fark=k.takip?grGunFark(k.takip):null,acik=grAcik(k.durum),sal=salonOf(k.salon);
       h+='<tr data-grk="'+k.id+'" class="d-'+k.durum+(gr.frm.id===k.id?' secili':'')+'"><td>'+fmtKisa(k.tarih)+(k.kanal?'<span class="cralt">'+esc(k.kanal)+'</span>':'')+'</td>'+
@@ -4186,6 +4212,7 @@ function grKaydet(){
   var musteri=adDuzelt(f.musteri);
   if(!musteri)return grFormHata('Müşterinin adını yazın.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.tarih||''))return grFormHata('Görüşme tarihini seçin.');
+  if(f.tarih>todayStr())return grFormHata('Görüşme tarihi bugünden ileri olamaz. Görüşmenin yapıldığı günü yazın; düğün günü "Düşünülen tarih", arama günü "Tekrar aranacağı tarih" alanına girilir.');
   if(grAcik(f.durum)&&!f.takip)return grFormHata('Müşterinin tekrar aranacağı tarihi seçin. (Sözleşme yapıldıysa ya da vazgeçtiyse durumu değiştirin.)');
   if(f.takip&&f.takip<f.tarih)return grFormHata('Tekrar arama tarihi görüşme tarihinden önce olamaz.');
   var kayit={tarih:f.tarih,musteri:musteri,telefon:f.telefon.trim(),kanal:f.kanal,tur:f.tur,dusunulen:f.dusunulen||null,salon:f.salon||null,kisi:f.kisi,teklif:f.teklif,durum:f.durum,takip:f.takip||null,notlar:f.notlar.trim()},q;
@@ -4235,7 +4262,8 @@ $('gr').addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
   var a;
   if(b.id==='gr-yenile'){grYukle();return;}
-  if(b.hasAttribute('data-grsuz')){gr.suz=b.getAttribute('data-grsuz');grCiz();return;}
+  if(b.hasAttribute('data-grsuz')){gr.suz=b.getAttribute('data-grsuz');gr.sr=null;grCiz();return;}
+  if(b.hasAttribute('data-grsira')){grSiraSec(b.getAttribute('data-grsira'));return;}
   if((a=b.getAttribute('data-grac'))){gr.acik[a]=!gr.acik[a];grCiz();return;}
   if((a=b.getAttribute('data-grduzelt'))){grDuzelt(a);return;}
   if((a=b.getAttribute('data-grtakvim'))){
@@ -5744,7 +5772,7 @@ function araYukle(){
     var degisti=n!==araU.say||g!==araU.gecik;araU.say=n;araU.gecik=g;araCiz();if(degisti)renderMenu();
   },function(){});
 }
-$('ara-zil').addEventListener('click',function(){gr.suz='bugun';gr.ara='';if(st.view==='gorusmeler')grCiz();else setView('gorusmeler');});
+$('ara-zil').addEventListener('click',function(){gr.suz='bugun';gr.sr=null;gr.ara='';if(st.view==='gorusmeler')grCiz();else setView('gorusmeler');});
 function uyariYukle(){
   araYukle();
   if(!sb||st.oturum!=='ok'||st.admin||!st.me||!DEPARTMAN[st.me.departman]){if(uyr.rutinKalan||uyr.gorev){uyr.rutinKalan=0;uyr.gorev=0;renderMenu();}return;}
