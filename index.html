@@ -626,7 +626,7 @@ textarea.ain.oto{field-sizing:content;min-height:84px;max-height:70vh;line-heigh
 @media print{
   body.sayfa-pdf{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.sayfa-pdf .shell{display:block!important;max-width:none}
-  body.sayfa-pdf .side,body.sayfa-pdf .bar,body.sayfa-pdf #geri,body.sayfa-pdf .toast,body.sayfa-pdf #yazdir,body.sayfa-pdf #nav,body.sayfa-pdf #zil{display:none!important}
+  body.sayfa-pdf .side,body.sayfa-pdf .bar,body.sayfa-pdf #geri,body.sayfa-pdf .toast,body.sayfa-pdf #yazdir,body.sayfa-pdf #nav,body.sayfa-pdf #zil,body.sayfa-pdf #ara-zil{display:none!important}
   body.sayfa-pdf .main{padding:0;gap:12px}
   body.sayfa-pdf #pdf-bas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-bottom:6px;border-bottom:1px solid #999;font-size:10px;color:#333}
   body.sayfa-pdf #pdf-bas b{font-family:var(--f-display);font-weight:600;letter-spacing:.2em;font-size:12px;color:#000}
@@ -723,6 +723,16 @@ button.pnd.pnodk:hover,button.pnd.pnodk.sec{border-color:var(--gold-bright);back
 .pnodk h3{display:flex;justify-content:space-between;gap:6px}
 .pnodk h3 i{font-style:normal;font-weight:500;color:var(--muted);font-size:11px;white-space:nowrap}
 .pnodk .pnodak{font-size:15px}
+.pndms{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px;padding:5px 8px;border-radius:6px;background:rgba(0,0,0,.04)}
+.pndmb{font-size:10px;letter-spacing:.03em;color:var(--muted)}
+.pndm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:12px;line-height:1.35}
+.pndm i{font-style:normal;color:var(--muted)}
+.pndm b{font-weight:600;font-variant-numeric:tabular-nums}
+.pndm.yok b{color:#c62828}
+.pndm b u{text-decoration:none;font-weight:400;color:var(--muted)}
+.pndm em{font-style:normal;font-weight:700}
+.pndm em.iyi{color:var(--ok)}.pndm em.kot{color:#c62828}
+@media (max-width:640px){.pndms{padding:4px 5px}.pndm{font-size:11px}}
 .pndet{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--gold-bright);border-radius:8px;background:var(--bg)}
 .pndet h3{margin:0;font-size:13px;font-weight:600}
 .pndet h4{margin:4px 0 0;font-size:12px;font-weight:600;letter-spacing:.04em}
@@ -1028,6 +1038,8 @@ button.pnd.pnodk.eksik{border-color:#e57373}
 @media (prefers-reduced-motion:no-preference){.zil.uyari svg{animation:zilsalla 1.6s ease-in-out infinite;transform-origin:50% 10%}}
 @keyframes zilsalla{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}50%{transform:rotate(-6deg)}}
 .zil + .nav{margin-left:0}
+#ara-zil{margin-left:0}
+#zil[hidden] + #ara-zil{margin-left:auto}
 .opl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .opl button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--sc,var(--line-strong));border-radius:6px;background:transparent;text-align:left}
 .opl button:hover{border-color:var(--gold-bright);border-left-color:var(--sc,var(--gold-bright))}
@@ -1199,6 +1211,7 @@ button.pnd.pnodk.eksik{border-color:#e57373}
       <button type="button" class="nbtn pdf" id="pdf" hidden title="Bu sayfayı PDF olarak indir"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg><span>PDF indir</span></button>
       <p class="vt" id="vt">Takvim</p>
       <button type="button" class="nbtn zil" id="zil" hidden aria-label="Opsiyonlar"><svg class="ic" aria-hidden="true"><use href="#i-zil"/></svg><span>Opsiyonlar</span><span class="zs" id="zil-say">0</span></button>
+      <button type="button" class="nbtn zil uyari" id="ara-zil" hidden aria-label="Bugün aranacak müşteriler"><svg class="ic" aria-hidden="true"><use href="#i-gorusme"/></svg><span>Aranacak</span><span class="zs" id="ara-say">0</span></button>
       <div class="nav" id="nav">
         <button type="button" class="nbtn arrow" id="prev" aria-label="Önceki">&#8249;</button>
         <select id="sel-ay" aria-label="Ay"></select>
@@ -2270,7 +2283,7 @@ function render(){
   if(BOLUMLER.some(function(b){return b.id===st.view&&b.yonetici;})&&!st.admin)st.view='takvim';
   var enR=enErkenAy();if(enR&&st.ym<enR){st.ym=enR;subscribe();}
   if(st.ym>enGecAy()&&enGecAy()>=enR){st.ym=enGecAy();subscribe();}
-  renderMenu();renderNav();renderBanner();renderZil();geriDugme();pdfDugme();
+  renderMenu();renderNav();renderBanner();renderZil();araCiz();geriDugme();pdfDugme();
   BOLUMLER.forEach(function(b){if(b.id===st.view)$('vt').textContent=b.ad;if(!b.kap)$('v-'+b.id).hidden=b.id!==st.view&&!BOLUMLER.some(function(x){return x.id===st.view&&x.kap===b.id;});});
   if(st.view==='takvim'){renderTabs();renderAylar();renderHead();renderCal();renderList();}
   else if(st.view==='istatistik')renderStats();
@@ -4158,7 +4171,7 @@ function grFormHtml(){
     '<div class="fld"><label for="gr-f-kisi">Kişi</label><input type="text" class="money" inputmode="numeric" id="gr-f-kisi" data-gf="kisi" maxlength="6" autocomplete="off" value="'+(f.kisi!=null?fmtN(f.kisi):'')+'"></div>'+
     '<div class="fld"><label for="gr-f-teklif">Verilen teklif (₺)</label><input type="text" class="money" inputmode="numeric" id="gr-f-teklif" data-gf="teklif" maxlength="15" autocomplete="off" value="'+(f.teklif!=null?fmtN(f.teklif):'')+'"></div>'+
     '<div class="fld"><label for="gr-f-durum">Durum</label><select id="gr-f-durum" data-gf="durum">'+grSec(GR_DURUM,f.durum,'—').replace('<option value="">—</option>','')+'</select></div>'+
-    '<div class="fld"><label for="gr-f-takip">Takip tarihi (tekrar aranacak)</label><input type="date" id="gr-f-takip" data-gf="takip" value="'+esc(f.takip)+'"></div>'+
+    '<div class="fld"><label for="gr-f-takip">Tekrar aranacağı tarih</label><input type="date" id="gr-f-takip" data-gf="takip" value="'+esc(f.takip)+'"></div>'+
     '<div class="fld wide"><label for="gr-f-notlar">Görüşme notları</label><textarea id="gr-f-notlar" data-gf="notlar" maxlength="2000" rows="3">'+esc(f.notlar)+'</textarea></div></div>'+
     '<p class="err" id="gr-f-err" hidden></p><div class="crdugme"><button type="button" class="btn primary" id="gr-f-kaydet">'+(f.id?'Değişikliği kaydet':'Görüşmeyi kaydet')+'</button>'+
     (f.id?'<button type="button" class="btn" id="gr-f-vazgec">Vazgeç</button>':'')+
@@ -4173,7 +4186,8 @@ function grKaydet(){
   var musteri=adDuzelt(f.musteri);
   if(!musteri)return grFormHata('Müşterinin adını yazın.');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.tarih||''))return grFormHata('Görüşme tarihini seçin.');
-  if(f.takip&&f.takip<f.tarih)return grFormHata('Takip tarihi görüşme tarihinden önce olamaz.');
+  if(grAcik(f.durum)&&!f.takip)return grFormHata('Müşterinin tekrar aranacağı tarihi seçin. (Sözleşme yapıldıysa ya da vazgeçtiyse durumu değiştirin.)');
+  if(f.takip&&f.takip<f.tarih)return grFormHata('Tekrar arama tarihi görüşme tarihinden önce olamaz.');
   var kayit={tarih:f.tarih,musteri:musteri,telefon:f.telefon.trim(),kanal:f.kanal,tur:f.tur,dusunulen:f.dusunulen||null,salon:f.salon||null,kisi:f.kisi,teklif:f.teklif,durum:f.durum,takip:f.takip||null,notlar:f.notlar.trim()},q;
   if(f.id)q=sb.from('gorusmeler').update(kayit).eq('id',f.id).select().single();
   else q=sb.from('gorusmeler').insert(kayit).select().single();
@@ -4184,7 +4198,7 @@ function grKaydet(){
     var yeni=grTemiz(r.data),i,bul=false;
     for(i=0;i<gr.kayitlar.length;i++)if(gr.kayitlar[i].id===yeni.id){gr.kayitlar[i]=yeni;bul=true;}
     if(!bul)gr.kayitlar.unshift(yeni);
-    gr.frm=grBosFrm();gr.silOnay=false;grCiz();toast(bul?'Görüşme güncellendi.':'Görüşme kaydedildi.');
+    gr.frm=grBosFrm();gr.silOnay=false;grCiz();toast(bul?'Görüşme güncellendi.':'Görüşme kaydedildi.');araYukle();
   }).catch(function(e){gr.mesgul=false;btn.disabled=false;btn.textContent='Görüşmeyi kaydet';grFormHata(grHata(e));});
 }
 function grSil(id){
@@ -4195,7 +4209,7 @@ function grSil(id){
     if(r.error||!(r.data||[]).length){grCiz();toast(r.error?grHata(r.error):'Silinemedi; kaydı yalnızca açan kişi ya da yönetici siler.');return;}
     gr.kayitlar=gr.kayitlar.filter(function(x){return x.id!==id;});
     if(gr.frm.id===id)gr.frm=grBosFrm();
-    grCiz();toast('Görüşme silindi.');
+    grCiz();toast('Görüşme silindi.');araYukle();
   }).catch(function(e){gr.mesgul=false;gr.silOnay=false;grCiz();toast(grHata(e));});
 }
 function grDuzelt(id){
@@ -5711,7 +5725,28 @@ $('pdf').addEventListener('click',sayfaPdf);
 /* Departman kullanıcısına: bugünün rutin işleri bitmemişse "Ajanda"nın, açık görev varsa "Görevler"in üstünde kırmızı sayı.
    Veriler girişte, dakikalık nabızda, bölüm değişince ve ajanda/görev kaydından hemen sonra yenilenir. Yönetici bunları Özet'te görür. */
 var uyr={dep:'',rutinKalan:0,rutinTop:0,gorev:0,sira:0};
+/* Tekrar arama günü gelmiş (ya da geçmiş) açık görüşmeler: satış ve yönetici için üst çubukta "Aranacak" uyarısı */
+var araU={say:0,gecik:0,sira:0};
+function araCiz(){
+  var b=$('ara-zil');if(!b)return;
+  var gor=st.oturum==='ok'&&grErisim()&&araU.say>0;
+  b.hidden=!gor;if(!gor)return;
+  $('ara-say').textContent=araU.say;
+  var et=araU.say+' müşteri bugün aranacak'+(araU.gecik?' ('+araU.gecik+' tanesi gecikti)':'');
+  b.setAttribute('aria-label',et);b.title=et;
+}
+function araYukle(){
+  if(!sb||st.oturum!=='ok'||!grErisim()){if(araU.say){araU.say=0;araU.gecik=0;araCiz();renderMenu();}return;}
+  var bugun=todayStr(),sira=++araU.sira;
+  sb.from('gorusmeler').select('id,takip').in('durum',['gorusuldu','teklif','dusunuyor']).lte('takip',bugun).then(function(r){
+    if(sira!==araU.sira||r.error)return;
+    var l=(r.data||[]).filter(function(x){return x.takip&&x.takip<=bugun;}),n=l.length,g=l.filter(function(x){return x.takip<bugun;}).length;
+    var degisti=n!==araU.say||g!==araU.gecik;araU.say=n;araU.gecik=g;araCiz();if(degisti)renderMenu();
+  },function(){});
+}
+$('ara-zil').addEventListener('click',function(){gr.suz='bugun';gr.ara='';if(st.view==='gorusmeler')grCiz();else setView('gorusmeler');});
 function uyariYukle(){
+  araYukle();
   if(!sb||st.oturum!=='ok'||st.admin||!st.me||!DEPARTMAN[st.me.departman]){if(uyr.rutinKalan||uyr.gorev){uyr.rutinKalan=0;uyr.gorev=0;renderMenu();}return;}
   var dep=st.me.departman,bugun=todayStr(),sira=++uyr.sira;
   Promise.all([
@@ -5728,6 +5763,7 @@ function uyariYukle(){
   },function(){});
 }
 function uyariRozet(id){
+  if(id==='gorusmeler'&&araU.say)return '<span class="mrz" title="'+araU.say+' müşteri bugün aranacak">'+araU.say+'</span>';
   if(st.admin)return '';
   if(id==='ajanda'&&uyr.rutinKalan)return '<span class="mrz" title="Bugün yapılmamış '+uyr.rutinKalan+' rutin iş var">'+uyr.rutinKalan+'</span>';
   if(id==='gorevler'&&uyr.gorev)return '<span class="mrz" title="'+uyr.gorev+' açık görev var">'+uyr.gorev+'</span>';
@@ -6394,7 +6430,7 @@ function pnCiz(){
   var bugun=todayStr(),h='<div class="phead"><h1>Yönetici özeti</h1><span class="durum" id="pn-gun">'+esc(fmtUzun(bugun))+'</span></div>';
   if(pn.hata)h+='<p class="banner bad" id="pn-hata">'+esc(pn.hata)+'</p><div class="crdugme"><button type="button" class="btn" id="pn-yenile">Yeniden dene</button></div>';
   else if(!pn.yuklu)h+='<p class="fine">Yükleniyor…</p>';
-  else h+='<div class="pnbugun" id="pn-bugun"><div class="pnbbas"><h2>İşletmede bugün</h2><span class="ajsay">'+esc(fmtUzun(pn.bugun))+'</span></div>'+pnKasaHtml()+pnGorusmeHtml()+pnMesaiHtml()+pnOdakHtml()+'</div>'+pnBilancoHtml()+pnSalonHtml()+pnTakvimHtml()+pnOrgHtml()+pnCariHtml()+pnOrtakHtml()+
+  else h+='<div class="pnbugun" id="pn-bugun"><div class="pnbbas"><h2>İşletmede bugün</h2><span class="ajsay">'+esc(fmtUzun(pn.bugun))+'</span></div>'+pnKasaHtml()+pnGorusmeHtml()+pnOdakHtml()+'</div>'+pnBilancoHtml()+pnSalonHtml()+pnTakvimHtml()+pnOrgHtml()+pnCariHtml()+pnOrtakHtml()+
           '<p class="ajalt pnson">Veriler dakikada bir kendiliğinden yenilenir.<button type="button" class="lnk" id="pn-yenile">Şimdi yenile</button></p>';
   el.innerHTML=h;
 }
@@ -6471,13 +6507,28 @@ function pnBilancoHtml(){
   return h;
 }
 
+/* Departman kartında bugünkü mesai: her çalışanın geliş – çıkış saati */
+function pnDepMesai(dep){
+  if(!pn.mesai)return '';
+  var k=null;st.kullanicilar.forEach(function(u){if(!k&&u.aktif!==false&&u.rol!=='yonetici'&&u.departman===dep)k=u;});
+  if(!k)return '';
+  var bul={};pn.mesai.forEach(function(r){bul[msAnahtar(r)]=r;});
+  var h='<span class="pndms" data-pnmsdep="'+dep+'"><span class="pndmb">Mesai başlangıç – bitiş</span>';
+  msDepKisi(dep).forEach(function(p){
+    var r=bul[k.id+'_'+p.n],g=r&&r.giris;
+    h+='<span class="pndm'+(g?'':' yok')+'" data-pnms="'+k.id+'_'+p.n+'"><i>'+esc(p.ad)+'</i><b>'+(g?lgSaat(r.giris)+' – '+(r.cikis?lgSaat(r.cikis):'…'):'gelmedi')+'</b>'+
+      (r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc('İdari kontrol: '+(r.kontrol.durum==='uygun'?'uygun':'sorunlu')+(r.kontrol.notlar?' — '+r.kontrol.notlar:''))+'">'+(r.kontrol.durum==='uygun'?'✓':'✗')+'</em>':'')+'</span>';
+  });
+  return h+'</span>';
+}
 function pnOdakHtml(){
-  var h='<section class="ablok pnblok" id="pn-odak"><div class="pnbas"><h2>Müdürlerin bugün yaptıkları</h2></div>@@UYARI@@<div class="pndep pn3">',det='',eksikDep=0;
+  var h='<section class="ablok pnblok" id="pn-odak"><div class="pnbas"><h2>Departmanların bugün yaptıkları</h2></div>@@UYARI@@<div class="pndep pn3">',det='',eksikDep=0;
   DEP_SIRA.forEach(function(dep){
     var g=pn.gunler[dep],liste=pn.rutin[dep]||[],yap=g?liste.filter(function(r){return g.rutin[r.id];}).length:0,n=liste.length,isler=g?g.isler:[];
     var sec=pn.odakSec===dep,G=(pn.gorev&&pn.gorev[dep])||{acik:[],bugun:[]},rEks=n&&yap<n,eks=rEks||G.acik.length;
     if(eks)eksikDep++;
     h+='<button type="button" class="pnd pnodk'+(sec?' sec':'')+(eks?' eksik':'')+'" data-pnodak="'+dep+'" aria-expanded="'+sec+'"><h3>'+esc(DEPARTMAN[dep].ad)+'<i>'+(sec?'▴':'▾')+'</i></h3>';
+    h+=pnDepMesai(dep);
     h+=g&&g.odak?'<span class="pnodak">'+esc(g.odak)+'</span>':'<span class="pnodak yok">Bugünün görevi seçilmemiş.</span>';
     h+='<span class="pntak"><b class="'+(rEks?'kot':'iyi')+'" data-pnrut="'+dep+'">Rutin '+(n?yap+'/'+n:'—')+'</b><b class="'+(G.acik.length?'kot':'iyi')+'" data-pngor="'+dep+'">'+(G.acik.length?G.acik.length+' açık görev':'Görev yok')+'</b></span>';
     h+='</button>';
