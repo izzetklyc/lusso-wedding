@@ -545,6 +545,9 @@ textarea.ain.oto{field-sizing:content;min-height:84px;max-height:70vh;line-heigh
 .ajalt{font-size:12px;color:var(--muted)}
 .ajok{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 12px;padding:9px 12px;border-radius:8px;font-size:13px;border:1px solid var(--line);color:var(--muted)}
 .ajok[hidden]{display:none}
+.fld.grtar small{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
+.fld.grtar.ara input{border-color:#c62828;background:#fff6f5}
+.fld.grtar.ara label{color:#b3261e;font-weight:600}
 .ajok.tik{display:inline-flex;padding:4px 12px;border-radius:999px}
 .ajok.var{background:#eef7ee;border-color:#9fcc9f;color:#1f5a26}
 .ajok.var b{font-weight:700}
@@ -4187,7 +4190,8 @@ function grCiz(){
 function grFormHtml(){
   var f=gr.frm,sal=salonlar().map(function(s){return [s.id,s.ad];}),silebilir=!!(f.id&&(st.admin||(function(){var k=grBul(f.id);return k&&k.olusturan===benId;})()));
   var h='<section class="ablok" id="gr-form"><h2>'+(f.id?'Görüşmeyi düzelt':'Yeni görüşme')+'</h2><div class="crform">'+
-    '<div class="fld"><label for="gr-f-tarih">Görüşme tarihi</label><input type="date" id="gr-f-tarih" data-gf="tarih" value="'+esc(f.tarih)+'"></div>'+
+    '<div class="fld grtar"><label for="gr-f-tarih">Görüşme tarihi</label><input type="date" id="gr-f-tarih" data-gf="tarih" max="'+todayStr()+'" value="'+esc(f.tarih)+'"><small>Görüşmenin yapıldığı gün</small></div>'+
+    '<div class="fld grtar ara"><label for="gr-f-takip">Tekrar arama tarihi</label><input type="date" id="gr-f-takip" data-gf="takip" value="'+esc(f.takip)+'"><small>Müşteriyi yeniden arayacağınız gün</small></div>'+
     '<div class="fld iki"><label for="gr-f-musteri">Müşteri (ad soyad)</label><input type="text" id="gr-f-musteri" data-gf="musteri" maxlength="120" autocomplete="off" value="'+esc(f.musteri)+'"></div>'+
     '<div class="fld"><label for="gr-f-telefon">Telefon</label><input type="text" id="gr-f-telefon" data-gf="telefon" maxlength="40" autocomplete="off" inputmode="tel" placeholder="05xx xxx xx xx" value="'+esc(f.telefon)+'"></div>'+
     '<div class="fld"><label for="gr-f-kanal">Nasıl ulaştı</label><select id="gr-f-kanal" data-gf="kanal">'+grSec(GR_KANAL,f.kanal,'—')+'</select></div>'+
@@ -4197,7 +4201,6 @@ function grFormHtml(){
     '<div class="fld"><label for="gr-f-kisi">Kişi</label><input type="text" class="money" inputmode="numeric" id="gr-f-kisi" data-gf="kisi" maxlength="6" autocomplete="off" value="'+(f.kisi!=null?fmtN(f.kisi):'')+'"></div>'+
     '<div class="fld"><label for="gr-f-teklif">Verilen teklif (₺)</label><input type="text" class="money" inputmode="numeric" id="gr-f-teklif" data-gf="teklif" maxlength="15" autocomplete="off" value="'+(f.teklif!=null?fmtN(f.teklif):'')+'"></div>'+
     '<div class="fld"><label for="gr-f-durum">Durum</label><select id="gr-f-durum" data-gf="durum">'+grSec(GR_DURUM,f.durum,'—').replace('<option value="">—</option>','')+'</select></div>'+
-    '<div class="fld"><label for="gr-f-takip">Tekrar aranacağı tarih</label><input type="date" id="gr-f-takip" data-gf="takip" value="'+esc(f.takip)+'"></div>'+
     '<div class="fld wide"><label for="gr-f-notlar">Görüşme notları</label><textarea id="gr-f-notlar" data-gf="notlar" maxlength="2000" rows="3">'+esc(f.notlar)+'</textarea></div></div>'+
     '<p class="err" id="gr-f-err" hidden></p><div class="crdugme"><button type="button" class="btn primary" id="gr-f-kaydet">'+(f.id?'Değişikliği kaydet':'Görüşmeyi kaydet')+'</button>'+
     (f.id?'<button type="button" class="btn" id="gr-f-vazgec">Vazgeç</button>':'')+
