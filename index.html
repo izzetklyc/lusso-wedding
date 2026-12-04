@@ -81,6 +81,11 @@ button{cursor:pointer}
 .msk.geldi{border-left-color:var(--ok)}
 .msk.cikti{border-left-color:var(--muted)}
 .msk b{font-size:15px}
+.msdz{flex-wrap:wrap;align-items:flex-end}
+.msdz label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted)}
+.msdz input[type=time]{width:118px;height:38px;min-height:0;flex:none;padding:4px 8px}
+.msdz>input[type=text]{flex:1 1 180px;height:38px}
+.msdzs{color:#c62828;font-weight:600}
 .msk .mss{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .msk .mss i{font-style:normal;font-weight:600;color:var(--ink)}
 .msk .msbtn{height:46px;padding:0 16px;font-size:15px}
@@ -629,7 +634,7 @@ textarea.ain.oto{field-sizing:content;min-height:84px;max-height:70vh;line-heigh
 @media print{
   body.sayfa-pdf{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.sayfa-pdf .shell{display:block!important;max-width:none}
-  body.sayfa-pdf .side,body.sayfa-pdf .bar,body.sayfa-pdf #geri,body.sayfa-pdf .toast,body.sayfa-pdf #yazdir,body.sayfa-pdf #nav,body.sayfa-pdf #zil,body.sayfa-pdf #ara-zil{display:none!important}
+  body.sayfa-pdf .side,body.sayfa-pdf .bar,body.sayfa-pdf #geri,body.sayfa-pdf .toast,body.sayfa-pdf #yazdir,body.sayfa-pdf #nav,body.sayfa-pdf #zil,body.sayfa-pdf #ara-zil,body.sayfa-pdf #yedek{display:none!important}
   body.sayfa-pdf .main{padding:0;gap:12px}
   body.sayfa-pdf #pdf-bas{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-bottom:6px;border-bottom:1px solid #999;font-size:10px;color:#333}
   body.sayfa-pdf #pdf-bas b{font-family:var(--f-display);font-weight:600;letter-spacing:.2em;font-size:12px;color:#000}
@@ -732,6 +737,7 @@ button.pnd.pnodk:hover,button.pnd.pnodk.sec{border-color:var(--gold-bright);back
 .pndm i{font-style:normal;color:var(--muted)}
 .pndm b{font-weight:600;font-variant-numeric:tabular-nums}
 .pndm.yok b{color:#c62828}
+.pndm .pndz{flex-basis:100%;text-decoration:none;font-size:11px;color:#c62828}
 .pndm b u{text-decoration:none;font-weight:400;color:var(--muted)}
 .pndm em{font-style:normal;font-weight:700}
 .pndm em.iyi{color:var(--ok)}.pndm em.kot{color:#c62828}
@@ -1212,6 +1218,7 @@ button.pnd.pnodk.eksik{border-color:#e57373}
     <div class="bar">
       <button type="button" class="nbtn geri" id="geri" hidden aria-label="Bir önceki ekrana dön">&#8249; Geri</button>
       <button type="button" class="nbtn pdf" id="pdf" hidden title="Bu sayfayı PDF olarak indir"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg><span>PDF indir</span></button>
+      <button type="button" class="nbtn pdf" id="yedek" hidden title="Tüm kayıtları Excel dosyası olarak bilgisayara indir"><svg class="ic" aria-hidden="true"><use href="#i-pdf"/></svg><span>Yedek indir</span></button>
       <p class="vt" id="vt">Takvim</p>
       <button type="button" class="nbtn zil" id="zil" hidden aria-label="Opsiyonlar"><svg class="ic" aria-hidden="true"><use href="#i-zil"/></svg><span>Opsiyonlar</span><span class="zs" id="zil-say">0</span></button>
       <button type="button" class="nbtn zil uyari" id="ara-zil" hidden aria-label="Bugün aranacak müşteriler"><svg class="ic" aria-hidden="true"><use href="#i-gorusme"/></svg><span>Aranacak</span><span class="zs" id="ara-say">0</span></button>
@@ -2286,7 +2293,7 @@ function render(){
   if(BOLUMLER.some(function(b){return b.id===st.view&&b.yonetici;})&&!st.admin)st.view='takvim';
   var enR=enErkenAy();if(enR&&st.ym<enR){st.ym=enR;subscribe();}
   if(st.ym>enGecAy()&&enGecAy()>=enR){st.ym=enGecAy();subscribe();}
-  renderMenu();renderNav();renderBanner();renderZil();araCiz();geriDugme();pdfDugme();
+  renderMenu();renderNav();renderBanner();renderZil();araCiz();ydkCiz();geriDugme();pdfDugme();
   BOLUMLER.forEach(function(b){if(b.id===st.view)$('vt').textContent=b.ad;if(!b.kap)$('v-'+b.id).hidden=b.id!==st.view&&!BOLUMLER.some(function(x){return x.id===st.view&&x.kap===b.id;});});
   if(st.view==='takvim'){renderTabs();renderAylar();renderHead();renderCal();renderList();}
   else if(st.view==='istatistik')renderStats();
@@ -5756,6 +5763,141 @@ $('pdf').addEventListener('click',sayfaPdf);
 /* Departman kullanıcısına: bugünün rutin işleri bitmemişse "Ajanda"nın, açık görev varsa "Görevler"in üstünde kırmızı sayı.
    Veriler girişte, dakikalık nabızda, bölüm değişince ve ajanda/görev kaydından hemen sonra yenilenir. Yönetici bunları Özet'te görür. */
 var uyr={dep:'',rutinKalan:0,rutinTop:0,gorev:0,sira:0};
+/* ===== Yedek indir: yönetici tek tuşla tüm kayıtları Excel (.xlsx) olarak bilgisayara indirir =====
+   Dışarıdan kütüphane kullanılmaz; dosya tarayıcıda üretilir, veriler başka hiçbir yere gönderilmez. */
+var yedek={mesgul:false};
+function ydkCiz(){var b=$('yedek');if(b){b.hidden=!(st.oturum==='ok'&&st.admin);b.disabled=yedek.mesgul;var s=b.querySelector('span');if(s)s.textContent=yedek.mesgul?'Hazırlanıyor…':'Yedek indir';}}
+var ydkCrcT=null;
+function ydkCrc(u8){
+  var t=ydkCrcT,i,k,c;
+  if(!t){t=ydkCrcT=new Uint32Array(256);for(i=0;i<256;i++){c=i;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}}
+  c=0xFFFFFFFF;for(i=0;i<u8.length;i++)c=t[(c^u8[i])&255]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+/* Sıkıştırmasız (stored) zip — xlsx bir zip dosyasıdır */
+function ydkZip(dosyalar){
+  var enc=new TextEncoder(),parca=[],merkez=[],ofs=0,d=new Date();
+  var zaman=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),tarih=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  dosyalar.forEach(function(f){
+    var ad=enc.encode(f[0]),veri=enc.encode(f[1]),crc=ydkCrc(veri);
+    var h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,zaman,true);h.setUint16(12,tarih,true);
+    h.setUint32(14,crc,true);h.setUint32(18,veri.length,true);h.setUint32(22,veri.length,true);h.setUint16(26,ad.length,true);h.setUint16(28,0,true);
+    parca.push(new Uint8Array(h.buffer),ad,veri);
+    var m=new DataView(new ArrayBuffer(46));
+    m.setUint32(0,0x02014b50,true);m.setUint16(4,20,true);m.setUint16(6,20,true);m.setUint16(8,0x0800,true);m.setUint16(10,0,true);m.setUint16(12,zaman,true);m.setUint16(14,tarih,true);
+    m.setUint32(16,crc,true);m.setUint32(20,veri.length,true);m.setUint32(24,veri.length,true);m.setUint16(28,ad.length,true);m.setUint32(42,ofs,true);
+    merkez.push(new Uint8Array(m.buffer),ad);
+    ofs+=30+ad.length+veri.length;
+  });
+  var mb=merkez.reduce(function(a,x){return a+x.length;},0),s=new DataView(new ArrayBuffer(22));
+  s.setUint32(0,0x06054b50,true);s.setUint16(8,dosyalar.length,true);s.setUint16(10,dosyalar.length,true);s.setUint32(12,mb,true);s.setUint32(16,ofs,true);
+  return new Blob(parca.concat(merkez,[new Uint8Array(s.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function ydkX(t){return String(t==null?'':t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ydkSutun(n){var s='';n++;while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=(n-r-1)/26;}return s;}
+function ydkTarih(t){return (typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t))?{t:t}:(t||'');}
+/* Bir sayfa: basliklar=[ad,…], satirlar=[[değer,…],…]; değer sayı → sayı hücresi, {t:'yyyy-aa-gg'} → tarih, diğerleri yazı */
+function ydkSayfa(basliklar,satirlar){
+  var gen=basliklar.map(function(b){return Math.max(8,String(b).length+2);}),x='';
+  function hucre(v,r,c,baslik){
+    var ad=ydkSutun(c)+r;
+    if(baslik)return '<c r="'+ad+'" t="inlineStr" s="1"><is><t>'+ydkX(v)+'</t></is></c>';
+    if(v===null||v===undefined||v==='')return '';
+    if(typeof v==='number'&&isFinite(v)){gen[c]=Math.max(gen[c],String(Math.round(v)).length+5);return '<c r="'+ad+'" s="3"><v>'+v+'</v></c>';}
+    if(v&&typeof v==='object'&&v.t){var p=v.t.split('-'),seri=Math.round((Date.UTC(+p[0],+p[1]-1,+p[2])-Date.UTC(1899,11,30))/86400000);gen[c]=Math.max(gen[c],12);return '<c r="'+ad+'" s="2"><v>'+seri+'</v></c>';}
+    if(typeof v==='boolean')v=v?'Evet':'Hayır';
+    v=String(v);gen[c]=Math.max(gen[c],Math.min(60,v.length+2));
+    return '<c r="'+ad+'" t="inlineStr"><is><t xml:space="preserve">'+ydkX(v.slice(0,32000))+'</t></is></c>';
+  }
+  x+='<row r="1">'+basliklar.map(function(b,c){return hucre(b,1,c,true);}).join('')+'</row>';
+  satirlar.forEach(function(s,i){x+='<row r="'+(i+2)+'">'+s.map(function(v,c){return hucre(v,i+2,c,false);}).join('')+'</row>';});
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+    '<cols>'+gen.map(function(g,c){return '<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+g+'" customWidth="1"/>';}).join('')+'</cols><sheetData>'+x+'</sheetData>'+
+    (satirlar.length?'<autoFilter ref="A1:'+ydkSutun(basliklar.length-1)+(satirlar.length+1)+'"/>':'')+'</worksheet>';
+}
+function ydkKitap(sayfalar){
+  var f=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+      sayfalar.map(function(s,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';}).join('')+'</Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+      sayfalar.map(function(s,i){return '<sheet name="'+ydkX(s.ad.slice(0,31))+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';}).join('')+'</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      sayfalar.map(function(s,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';}).join('')+
+      '<Relationship Id="rId'+(sayfalar.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFE6D2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>']];
+  sayfalar.forEach(function(s,i){f.push(['xl/worksheets/sheet'+(i+1)+'.xml',ydkSayfa(s.basliklar,s.satirlar)]);});
+  return ydkZip(f);
+}
+function ydkOku(tablo,sira){
+  var hepsi=[];
+  function adim(bas){
+    var q=sb.from(tablo).select('*');(sira||[]).forEach(function(k){q=q.order(k);});
+    return q.range(bas,bas+999).then(function(r){if(r.error)throw r.error;var d=r.data||[];hepsi=hepsi.concat(d);return d.length===1000?adim(bas+1000):hepsi;});
+  }
+  return adim(0);
+}
+function ydkYumusak(tablo,sira){return ydkOku(tablo,sira).catch(function(){return [];});}
+function ydkSayfalar(v){
+  var S=[],salAd=function(id){var s=salonOf(id);return s?s.ad:(id||'');},seAd=function(id){var s=seansOf(id);return s?s.ad:(id||'');};
+  /* 1) Sözleşmeler ve tüm detayları */
+  var dk=[];v.soz.forEach(function(x){var d=x.detay;if(d&&typeof d==='object')Object.keys(d).forEach(function(k){if(dk.indexOf(k)<0)dk.push(k);});});
+  function dyaz(val){if(val==null)return '';if(typeof val==='number'||typeof val==='boolean')return val;if(typeof val==='string')return ydkTarih(val);
+    if(Array.isArray(val))return val.map(function(e){return (e&&typeof e==='object')?Object.keys(e).map(function(k){return k+': '+(e[k]==null?'':e[k]);}).join(', '):String(e);}).join(' | ');
+    return Object.keys(val).map(function(k){var e=val[k];return k+': '+((e&&typeof e==='object')?JSON.stringify(e):(e==null?'':e));}).join(' | ');}
+  S.push({ad:'Sözleşmeler',basliklar:['Kayıt no','Durum','Salon','Organizasyon tarihi','Seans','Müşteri','Telefon','Tür','Sözleşme tarihi','Kişi','Menü','Kişi başı','Bedel','Kapora','Kalan','Opsiyon bitiş','Notlar','Kaydeden','Kayıt zamanı'].concat(dk.map(function(k){return 'Detay: '+k;})),
+    satirlar:v.soz.map(function(x){var bedel=x.bedel==null?null:+x.bedel,kap=x.kapora==null?null:+x.kapora;
+      return [x.id,x.durum==='opsiyon'?'Opsiyon':'Sözleşme',salAd(x.salon),ydkTarih(x.tarih),seAd(x.seans),x.musteri,x.telefon,x.tur,ydkTarih(x.sozlesme_tarihi),x.kisi==null?null:+x.kisi,x.menu,x.kisi_basi==null?null:+x.kisi_basi,bedel,kap,bedel==null?null:bedel-(kap||0),ydkTarih(x.opsiyon_bitis),x.notlar,x.olusturan?kullaniciAdi(x.olusturan):'',String(x.olusturma||'').slice(0,16).replace('T',' ')]
+        .concat(dk.map(function(k){return dyaz((x.detay||{})[k]);}));})});
+  if(v.iptal.length){var ik=[];v.iptal.forEach(function(x){Object.keys(x).forEach(function(k){if(ik.indexOf(k)<0)ik.push(k);});});
+    S.push({ad:'İptal edilen sözleşmeler',basliklar:ik,satirlar:v.iptal.map(function(x){return ik.map(function(k){return dyaz(x[k]);});})});}
+  /* 2) Günlük kasa */
+  var gun=[],gel=[],gid=[],org=[],kal=[];
+  v.kasa.forEach(function(g){
+    var d=(g.veri&&typeof g.veri==='object')?g.veri:{},t=ydkTarih(g.tarih);
+    gun.push([t,g.gelir==null?null:+g.gelir,g.gider==null?null:+g.gider,g.nakit==null?null:+g.nakit,g.banka==null?null:+g.banka,g.tedarik==null?null:+g.tedarik,g.guncelleyen?kullaniciAdi(g.guncelleyen):'',String(g.guncelleme||'').slice(0,16).replace('T',' ')]);
+    (Array.isArray(d.gelir)?d.gelir:[]).forEach(function(r){if(r&&(r.ac||r.tutar!=null))gel.push([t,r.ac,salAd(r.salon),r.kasa,r.tutar==null?null:+r.tutar]);});
+    (Array.isArray(d.gider)?d.gider:[]).forEach(function(r){if(r&&(r.ac||r.tutar!=null))gid.push([t,r.ac,r.tur,r.kasa,r.tutar==null?null:+r.tutar]);});
+    KS_BANT.forEach(function(b){var k=(d.org&&d.org[b[0]])||{};Object.keys(k).forEach(function(sid){
+      var o=k[sid]||{},hz=Array.isArray(o.hizmet)?o.hizmet:[],td=Array.isArray(o.tedarik)?o.tedarik:[];
+      var ht=hz.reduce(function(a,h){return a+(+h.tutar||0);},0),tt=td.reduce(function(a,h){return a+(+h.tutar||0);},0);
+      if(!(o.ad||o.kisi!=null||o.gelir!=null||o.ekstra!=null||ht||tt))return;
+      org.push([t,b[1],salAd(sid),o.ad,o.kisi==null?null:+o.kisi,o.gelir==null?null:+o.gelir,o.ekstra==null?null:+o.ekstra,ht||null,tt||null,(d.hk&&d.hk[sid])||'']);
+      hz.forEach(function(h){if(h&&(h.tutar!=null||h.kisi!=null))kal.push([t,b[1],salAd(sid),'Hizmet / personel',h.ad,h.kisi==null?null:+h.kisi,h.tutar==null?null:+h.tutar]);});
+      td.forEach(function(h){if(h&&(h.tutar!=null||h.miktar!=null))kal.push([t,b[1],salAd(sid),'Tedarik',h.ad,h.miktar==null?null:+h.miktar,h.tutar==null?null:+h.tutar]);});
+    });});
+  });
+  S.push({ad:'Günlük kasa - özet',basliklar:['Tarih','Toplam gelir','Toplam gider','Nakit kasa','Banka','Tedarik','Son kaydeden','Son kayıt'],satirlar:gun});
+  S.push({ad:'Günlük kasa - gelirler',basliklar:['Tarih','Açıklama','Salon','Kasa','Tutar'],satirlar:gel});
+  S.push({ad:'Günlük kasa - giderler',basliklar:['Tarih','Açıklama','Tür','Kasa','Tutar'],satirlar:gid});
+  S.push({ad:'Kasa - organizasyonlar',basliklar:['Tarih','Seans','Salon','Organizasyon','Kişi','Gelir','Ekstra','Hizmet toplamı','Tedarik toplamı','Tahsilat kasası'],satirlar:org});
+  S.push({ad:'Kasa - org. kalemleri',basliklar:['Tarih','Seans','Salon','Kalem türü','Kalem','Kişi / miktar','Tutar'],satirlar:kal});
+  /* 3) Ortaklar carisi + firma carileri */
+  var fad={},ortakMi={};v.firma.forEach(function(f){fad[f.id]=f.ad||f.unvan||'';});OR_ORTAKLAR.forEach(function(o){ortakMi[o.id]=o.ad;});
+  function hsatir(h,ad){return [ad,ydkTarih(h.tarih),h.evrak,h.aciklama,h.borc==null?null:+h.borc,h.alacak==null?null:+h.alacak,ydkTarih(h.vade),h.miktar==null?null:+h.miktar,h.birim,h.fiyat==null?null:+h.fiyat,h.matrah==null?null:+h.matrah,h.kdv==null?null:+h.kdv];}
+  var HB=['Hesap','Tarih','Evrak','Açıklama','Borç','Alacak','Vade','Miktar','Birim','Fiyat','Matrah','KDV'];
+  S.push({ad:'Ortaklar carisi',basliklar:HB,satirlar:v.hareket.filter(function(h){return ortakMi[h.firma_id];}).map(function(h){return hsatir(h,ortakMi[h.firma_id]);})});
+  S.push({ad:'Firma carileri',basliklar:HB,satirlar:v.hareket.filter(function(h){return !ortakMi[h.firma_id];}).map(function(h){return hsatir(h,fad[h.firma_id]||'');})});
+  /* 4) Görüşmeler */
+  S.push({ad:'Görüşmeler',basliklar:['Görüşme tarihi','Müşteri','Telefon','Nasıl ulaştı','Tür','Düşünülen tarih','Salon','Kişi','Teklif','Durum','Tekrar arama','Notlar','Görüşen'],
+    satirlar:v.gor.map(function(g){return [ydkTarih(g.tarih),g.musteri,g.telefon,g.kanal,g.tur,ydkTarih(g.dusunulen),salAd(g.salon),g.kisi==null?null:+g.kisi,g.teklif==null?null:+g.teklif,grDurumAd(g.durum),ydkTarih(g.takip),g.notlar,g.olusturan?kullaniciAdi(g.olusturan):''];})});
+  return S;
+}
+function ydkIndir(){
+  if(yedek.mesgul||!sb||!st.admin)return;
+  yedek.mesgul=true;ydkCiz();
+  Promise.all([ydkOku('sozlesmeler',['tarih','id']),ydkOku('kasa_gun',['tarih']),ydkOku('cari_firma',['sira','id']),ydkOku('cari_hareket',['firma_id','sira','id']),
+    ydkYumusak('gorusmeler',['tarih']),ydkYumusak('iptal_sozlesmeler',['id'])]).then(function(r){
+    var S=ydkSayfalar({soz:r[0],kasa:r[1],firma:r[2],hareket:r[3],gor:r[4],iptal:r[5]}),d=new Date();
+    S.unshift({ad:'Yedek bilgisi',basliklar:['Bilgi','Değer'],satirlar:[['Yedek zamanı',todayStr()+' '+pad(d.getHours())+':'+pad(d.getMinutes())],['İndiren',kullaniciAdi(benId)]].concat(S.map(function(s){return [s.ad+' (satır)',s.satirlar.length];}))});
+    var blob=ydkKitap(S),a=document.createElement('a'),u=URL.createObjectURL(blob);
+    a.href=u;a.download='Lusso-Yedek-'+todayStr()+'_'+pad(d.getHours())+pad(d.getMinutes())+'.xlsx';a.id='yedek-baglanti';document.body.appendChild(a);a.click();
+    setTimeout(function(){a.remove();URL.revokeObjectURL(u);},4000);
+    yedek.mesgul=false;ydkCiz();toast('Yedek indirildi: '+a.download);
+  }).catch(function(e){yedek.mesgul=false;ydkCiz();toast('Yedek alınamadı: '+((e&&e.message)||'bağlantı hatası'));});
+}
+$('yedek').addEventListener('click',ydkIndir);
+
 /* Tekrar arama günü gelmiş (ya da geçmiş) açık görüşmeler: satış ve yönetici için üst çubukta "Aranacak" uyarısı */
 var araU={say:0,gecik:0,sira:0};
 function araCiz(){
@@ -5827,7 +5969,7 @@ function msSlotlar(){var o=[];msKisiler().forEach(function(k){msDepKisi(k.depart
 function msIdari(){return !!(st.me&&!st.admin&&st.me.departman==='idari');}
 function msErisim(){return !!(st.me&&st.oturum==='ok'&&(st.admin||DEPARTMAN[st.me.departman]));}
 function msHata(e){var c=(e&&e.code)||'',m=(e&&e.message)||'';
-  if(c==='42P01'||c==='42703'||c==='PGRST205'||c==='PGRST202'||c==='PGRST204'||/mesai/.test(m)&&/does not exist|schema cache|could not find/i.test(m))return 'Mesai için veritabanı güncellemesi (11) henüz yapılmamış. Yöneticinize haber verin.';
+  if(c==='42P01'||c==='42703'||c==='PGRST205'||c==='PGRST202'||c==='PGRST204'||/mesai/.test(m)&&/does not exist|schema cache|could not find/i.test(m))return 'Mesai için veritabanı güncellemesi (12) henüz yapılmamış. Yöneticinize haber verin.';
   return hataMetni(e);}
 function msSure(g,c){if(!g||!c)return '';var d=Math.round((new Date(c)-new Date(g))/60000);if(d<0)return '';return Math.floor(d/60)+' sa '+pad(d%60)+' dk';}
 function msDak(g,c){if(!g||!c)return 0;var d=Math.round((new Date(c)-new Date(g))/60000);return d>0?d:0;}
@@ -5859,7 +6001,7 @@ function msCiz(){
   var h='<div class="phead"><h1>Mesai</h1><span class="durum">'+esc(fmtUzun(st.admin?ms.tarih:todayStr()))+'</span></div>';
   if(ms.hata)h+='<p class="banner bad" id="ms-hata">'+esc(ms.hata)+'</p>';
   if(!ms.yuklu){el.innerHTML=h+'<p class="fine">Yükleniyor…</p>';return;}
-  h+=st.admin?msYoneticiHtml():msKendiHtml()+(msIdari()?msKontrolHtml():'');
+  h+=st.admin?msYoneticiHtml():(msIdari()?msKontrolHtml():'')+msKendiHtml();
   el.innerHTML=h;
 }
 function msKendiHtml(){
@@ -5905,34 +6047,37 @@ function msYoneticiHtml(){
 }
 function msKontrolRozet(r){
   if(!r||!r.giris)return '';
-  var k=ms.kontrol[r.id];if(!k)return '<span class="mskr bek">bekliyor</span>';
+  var k=ms.kontrol[r.id];if(!k)return '<span class="mskr bek">onay bekliyor</span>';
   var kim=kullaniciAdi(k.kontrol_eden);
-  return '<span class="mskr '+(k.durum==='uygun'?'iyi':'kot')+'" title="'+esc((kim?kim+' · ':'')+fmtKisa(lgGunStr(k.zaman))+' '+lgSaat(k.zaman))+'">'+(k.durum==='uygun'?'✓ Uygun':'✗ Sorunlu')+'</span>'+(k.notlar?'<span class="mskn">'+esc(k.notlar)+'</span>':'')+(kim?'<span class="mskn">'+esc(kim)+'</span>':'');
+  return '<span class="mskr '+(k.durum==='uygun'?'iyi':'kot')+'" title="'+esc((kim?kim+' · ':'')+fmtKisa(lgGunStr(k.zaman))+' '+lgSaat(k.zaman))+'">'+(k.durum==='uygun'?'✓ Onaylandı':'✗ Sorun var')+'</span>'+(k.durum==='sorunlu'&&(k.d_giris||k.d_cikis)?'<span class="mskn">'+msDuzSaat(k)+'</span>':'')+(k.notlar?'<span class="mskn">'+esc(k.notlar)+'</span>':'')+(kim?'<span class="mskn">'+esc(kim)+'</span>':'');
 }
 /* İdari müdürün kontrol listesi: seçili gün, kendisi hariç herkes */
 function msKontrolHtml(){
   var gun=ms.tarih,kisi=msSlotlar(),bul={};ms.rows.forEach(function(r){if(r.tarih===gun)bul[msAnahtar(r)]=r;});
-  var h='<section class="ablok" id="ms-kontrol"><h2>Mesai kontrolü</h2><p class="fine">Saatleri kontrol edip "Uygun" ya da "Sorunlu" işaretleyin. İşaretleriniz yalnızca yöneticiye ve size görünür.</p>'+
+  var h='<section class="ablok" id="ms-kontrol"><h2>Mesai onayı</h2><p class="fine">Personel geliş ve çıkışını işaretledikçe saatler burada görünür. Saat doğruysa "Onayla", değilse "Sorun var" deyin. Verdiğiniz onayı personel görmez; yalnızca yöneticiler ve siz görürsünüz.</p>'+
     '<div class="lgsuz"><button type="button" class="nbtn arrow" data-msgun="-1" aria-label="Önceki gün">&#8249;</button><input type="date" id="ms-tarih" value="'+gun+'" max="'+todayStr()+'"><button type="button" class="nbtn arrow" data-msgun="1" aria-label="Sonraki gün"'+(gun>=todayStr()?' disabled':'')+'>&#8250;</button></div>';
   if(!kisi.length)return h+'<p class="fine">Kontrol edilecek kullanıcı yok.</p></section>';
-  h+='<div class="scroll"><table class="liste mst" id="ms-ktablo"><thead><tr><th>Kişi</th><th>Departman</th><th>Geliş</th><th>Çıkış</th><th class="num">Süre</th><th>Kontrol</th></tr></thead><tbody>';
+  h+='<div class="scroll"><table class="liste mst" id="ms-ktablo"><thead><tr><th>Kişi</th><th>Departman</th><th>Geliş</th><th>Çıkış</th><th class="num">Süre</th><th>Onay</th></tr></thead><tbody>';
   kisi.forEach(function(k){
     var r=bul[k.id],kt=r&&ms.kontrol[r.id],nt=ms.knot[k.id];
     h+='<tr data-mskk="'+k.id+'"'+(r&&r.giris?'':' class="yok"')+'><td><b>'+esc(k.ad)+'</b></td><td>'+esc(DEPARTMAN[k.k.departman].ad)+'</td><td>'+(r&&r.giris?lgSaat(r.giris):'<span class="kbad">gelmedi</span>')+'</td><td>'+msSaat(r&&r.cikis)+'</td><td class="num">'+(msSure(r&&r.giris,r&&r.cikis)||'—')+'</td><td>';
     if(r&&r.giris){
-      h+='<div class="mskd"><button type="button" class="btn kucuk'+(kt&&kt.durum==='uygun'?' primary':'')+'" data-mskont="'+r.id+'" data-durum="uygun">✓ Uygun</button>'+
-         '<button type="button" class="btn kucuk'+(kt&&kt.durum==='sorunlu'?' tehlike dolu':'')+'" data-msnotac="'+k.id+'">✗ Sorunlu</button>'+(kt?'<button type="button" class="lnk" data-mskont="'+r.id+'" data-durum="">kaldır</button>':'')+'</div>';
-      if(kt&&kt.durum==='sorunlu'&&!nt)h+='<span class="mskn">'+esc(kt.notlar||'not yok')+'</span>';
-      if(nt)h+='<div class="mskd"><input type="text" class="ain" id="ms-not-'+k.id+'" maxlength="300" placeholder="Sorun nedir? (ör. 40 dk geç geldi)" value="'+esc(kt&&kt.notlar||'')+'"><button type="button" class="btn kucuk tehlike dolu" data-mskont="'+r.id+'" data-durum="sorunlu" data-notk="'+k.id+'">Kaydet</button></div>';
-    }
+      h+='<div class="mskd"><button type="button" class="btn kucuk'+(kt&&kt.durum==='uygun'?' primary':'')+'" data-mskont="'+r.id+'" data-durum="uygun">'+(kt&&kt.durum==='uygun'?'✓ Onaylandı':'✓ Onayla')+'</button>'+
+         '<button type="button" class="btn kucuk'+(kt&&kt.durum==='sorunlu'?' tehlike dolu':'')+'" data-msnotac="'+k.id+'">✗ Sorun var</button>'+(kt?'<button type="button" class="lnk" data-mskont="'+r.id+'" data-durum="">kaldır</button>':'')+'</div>';
+      if(kt&&kt.durum==='sorunlu'&&!nt)h+='<span class="mskn">'+msDuzSaat(kt)+esc(kt.notlar||'')+'</span>';
+      if(nt)h+='<div class="mskd msdz"><label>Doğru geliş<input type="time" class="ain" id="ms-dg-'+k.id+'" value="'+esc((kt&&kt.d_giris)||lgSaat(r.giris))+'"></label>'+
+        '<label>Doğru çıkış<input type="time" class="ain" id="ms-dc-'+k.id+'" value="'+esc((kt&&kt.d_cikis)||(r.cikis?lgSaat(r.cikis):''))+'"></label>'+
+        '<input type="text" class="ain" id="ms-not-'+k.id+'" maxlength="300" placeholder="Not (ör. 40 dk geç geldi)" value="'+esc(kt&&kt.notlar||'')+'"><button type="button" class="btn kucuk tehlike dolu" data-mskont="'+r.id+'" data-durum="sorunlu" data-notk="'+k.id+'">Kaydet</button></div>';
+    }else h+='<span class="mskn">işe gelişini işaretleyince onaylanır</span>';
     h+='</td></tr>';
   });
   return h+'</tbody></table></div></section>';
 }
-function msKontrolYaz(id,durum,notu){
-  sb.rpc('mesai_kontrol_yaz',{p_mesai:+id,p_durum:durum,p_not:notu||''}).then(function(r){
+function msDuzSaat(k){return (k&&(k.d_giris||k.d_cikis))?'<b class="msdzs">Doğru saat: '+esc(k.d_giris||'—')+' – '+esc(k.d_cikis||'—')+'</b> ':'';}
+function msKontrolYaz(id,durum,notu,dg,dc){
+  sb.rpc('mesai_kontrol_yaz',durum==='sorunlu'?{p_mesai:+id,p_durum:durum,p_not:notu||'',p_giris:dg||'',p_cikis:dc||''}:{p_mesai:+id,p_durum:durum,p_not:notu||''}).then(function(r){
     if(r.error){toast(msHata(r.error));return;}
-    toast(durum==='uygun'?'Uygun olarak işaretlendi.':durum?'Sorunlu olarak işaretlendi.':'İşaret kaldırıldı.');msYukle();
+    toast(durum==='uygun'?'Onaylandı.':durum?'Sorun olarak kaydedildi.':'İşaret kaldırıldı.');msYukle();
   },function(e){toast(msHata(e));});
 }
 function msIso(gun,saat){return saat?new Date(gun+'T'+saat+':00+03:00').toISOString():null;}
@@ -5950,7 +6095,10 @@ $('ms').addEventListener('click',function(ev){
   if((a=b.getAttribute('data-mscik'))){msDamga('cikis',+a);return;}
   if(b.id==='ms-yenile'){msYukle();return;}
   if((a=b.getAttribute('data-msnotac'))){ms.knot[a]=!ms.knot[a];msCiz();var i=$('ms-not-'+a);if(i)i.focus();return;}
-  if(b.hasAttribute('data-mskont')){var nk=b.getAttribute('data-notk'),nv=nk&&$('ms-not-'+nk)?$('ms-not-'+nk).value.trim():'';if(nk)ms.knot[nk]=false;msKontrolYaz(b.getAttribute('data-mskont'),b.getAttribute('data-durum'),nv);return;}
+  if(b.hasAttribute('data-mskont')){var nk=b.getAttribute('data-notk'),nv=nk&&$('ms-not-'+nk)?$('ms-not-'+nk).value.trim():'',dg=nk&&$('ms-dg-'+nk)?$('ms-dg-'+nk).value:'',dc=nk&&$('ms-dc-'+nk)?$('ms-dc-'+nk).value:'';
+    if(nk&&!dg){toast('Doğru geliş saatini girin.');return;}
+    if(nk&&dc&&dc<dg){toast('Çıkış saati gelişten önce olamaz.');return;}
+    if(nk)ms.knot[nk]=false;msKontrolYaz(b.getAttribute('data-mskont'),b.getAttribute('data-durum'),nv,dg,dc);return;}
   if((a=b.getAttribute('data-msgun'))){var t=pnGunEkle(ms.tarih,+a);if(t>todayStr())return;ms.tarih=t;ms.duz=null;msYukle();return;}
   if((a=b.getAttribute('data-msduz'))){ms.duz={id:a};msCiz();return;}
   if(b.id==='ms-d-vazgec'){ms.duz=null;msCiz();return;}
@@ -6548,7 +6696,7 @@ function pnDepMesai(dep){
   msDepKisi(dep).forEach(function(p){
     var r=bul[k.id+'_'+p.n],g=r&&r.giris;
     h+='<span class="pndm'+(g?'':' yok')+'" data-pnms="'+k.id+'_'+p.n+'"><i>'+esc(p.ad)+'</i><b>'+(g?lgSaat(r.giris)+' – '+(r.cikis?lgSaat(r.cikis):'…'):'gelmedi')+'</b>'+
-      (r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc('İdari kontrol: '+(r.kontrol.durum==='uygun'?'uygun':'sorunlu')+(r.kontrol.notlar?' — '+r.kontrol.notlar:''))+'">'+(r.kontrol.durum==='uygun'?'✓':'✗')+'</em>':'')+'</span>';
+      (r&&r.kontrol?'<em class="'+(r.kontrol.durum==='uygun'?'iyi':'kot')+'" title="'+esc('İdari kontrol: '+(r.kontrol.durum==='uygun'?'uygun':'sorunlu')+(r.kontrol.notlar?' — '+r.kontrol.notlar:''))+'">'+(r.kontrol.durum==='uygun'?'✓':'✗')+'</em>':'')+(r&&r.kontrol&&r.kontrol.durum==='sorunlu'&&(r.kontrol.d_giris||r.kontrol.d_cikis)?'<u class="pndz">idari: '+esc(r.kontrol.d_giris||'—')+' – '+esc(r.kontrol.d_cikis||'—')+'</u>':'')+'</span>';
   });
   return h+'</span>';
 }
@@ -6686,7 +6834,7 @@ function pnSalonHtml(){
 function pnMesaiOku(tarih){
   return sb.from('mesai').select('*').eq('tarih',tarih).then(function(r){
     if(r.error||!r.data||!r.data.length)return r.error?{data:null,error:r.error}:r;
-    return sb.from('mesai_kontrol').select('mesai_id,durum,notlar').in('mesai_id',r.data.map(function(x){return x.id;})).then(function(k){
+    return sb.from('mesai_kontrol').select('*').in('mesai_id',r.data.map(function(x){return x.id;})).then(function(k){
       var m={};(k.data||[]).forEach(function(x){m[x.mesai_id]=x;});r.data.forEach(function(x){x.kontrol=m[x.id]||null;});return r;},function(){return r;});
   },function(e){return {data:null,error:e};});
 }
