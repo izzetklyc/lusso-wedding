@@ -1728,17 +1728,17 @@ function renderTabs(){
 /* Tüm salonlar seçiliyken salon sekmelerinin altında ay seçimi: "Tüm aylar" bütün yılı, bir ay yalnız o ayı gösterir */
 function renderAylar(){
   var el=$('aylar'),tum=st.salon==='tum';
-  el.hidden=!tum;
-  if(!tum){el.innerHTML='';return;}
-  var y=yil(),m=mi().m,enE=enErkenAy(),enG=enGecAy(),i,h='<button type="button" class="ayc" data-ay="tum" aria-pressed="'+st.tumAy+'">Tüm aylar</button>';
-  for(i=1;i<=12;i++){var ym=y+'-'+pad(i),dis=ym<enE||ym>enG;h+='<button type="button" class="ayc" data-ay="'+i+'" aria-pressed="'+(!st.tumAy&&m===i)+'"'+(dis?' disabled':'')+'>'+AY_KISA[i-1]+'</button>';}
+  el.hidden=false;
+  /* tek salonda da aylar seçilebilir; "Tüm aylar" (bütün yıl görünümü) yalnızca Tüm salonlar'da vardır */
+  var y=yil(),m=mi().m,enE=enErkenAy(),enG=enGecAy(),i,h=tum?'<button type="button" class="ayc" data-ay="tum" aria-pressed="'+st.tumAy+'">Tüm aylar</button>':'';
+  for(i=1;i<=12;i++){var ym=y+'-'+pad(i),dis=ym<enE||ym>enG;h+='<button type="button" class="ayc" data-ay="'+i+'" aria-pressed="'+((!tum||!st.tumAy)&&m===i)+'"'+(dis?' disabled':'')+'>'+AY_KISA[i-1]+'</button>';}
   el.innerHTML=h;
 }
 $('aylar').addEventListener('click',function(ev){
   var b=ev.target.closest('.ayc');if(!b||b.disabled)return;
   var a=b.getAttribute('data-ay');
-  st.tumAy=a==='tum';
-  try{localStorage.setItem('lusso.takvim.tumay',st.tumAy?'1':'0');}catch(e){}
+  if(st.salon==='tum'){st.tumAy=a==='tum';
+    try{localStorage.setItem('lusso.takvim.tumay',st.tumAy?'1':'0');}catch(e){}}
   if(a!=='tum'&&+a!==mi().m)setMonth(yil(),+a);else render();
 });
 function renderHead(){
