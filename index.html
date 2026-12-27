@@ -2662,12 +2662,13 @@ function sozOzet(salon,tarih,seans){
     '<div class="ctx"><span class="chip salon">'+esc(sal.ad)+'</span><span class="chip">'+icon(s.ic)+esc(s.ad)+' seansı'+(s.saat?' · '+esc(s.saat):'')+'</span><span class="chip">Kayıt no '+kayitNo(salon,tarih,seans)+'</span></div>'+
     '<table class="sozoz"><tbody>'+
     st_('Müşteri',esc(r.musteri))+st_('Telefon',esc(telGoster(r.telefon)))+st_('Tür',esc(r.tur))+st_('Kişi',r.kisi!=null?fmtN(r.kisi)+' kişi':'')+st_('Menü',esc(r.menu))+
-    (st.para?st_('Bedel',r.bedel!=null?para(r.bedel):'')+st_('Kapora',r.kapora!=null?para(r.kapora):'')+st_('Kalan',kalan!=null?para(kalan):''):'')+
+    (st.para?st_('Bedel',r.bedel!=null?para(r.bedel):'')+st_('Kapora',r.kapora!=null?para(r.kapora)+(r.detay&&r.detay.kaporaTur?' · '+esc(r.detay.kaporaTur):''):'')+st_('Kalan',kalan!=null?para(kalan):''):'')+
     st_('Sözleşme tarihi',r.sozlesmeTarihi?fmtKisa(r.sozlesmeTarihi):'')+
     '</tbody></table>'+
     '<div class="dfoot"><button type="button" class="btn" data-close>Kapat</button><button type="button" class="btn primary" id="soz-detay" data-salon="'+salon+'" data-date="'+tarih+'" data-seans="'+seans+'">Detaylar</button></div></div>';
   show(h);
 }
+var KAP_TUR=['Nakit','Havale / EFT','Kredi kartı'];
 function openForm(salon,tarih,seans,msg,sec){
   var id=slotId(salon,tarih,seans),r=st.recs.get(id)||(sec&&sec.donustur?opsBul(id):null)||null,s=seansOf(seans),sal=salonOf(salon);
   /* Seansta opsiyon varsa opsiyon penceresi açılır; "satışa dönüştür" denince bu form opsiyonun bilgileriyle açılır. */
@@ -2728,6 +2729,7 @@ function openForm(salon,tarih,seans,msg,sec){
       '<div class="fld"><label for="f-kisibasi">Kişi başı fiyat (₺)</label><input id="f-kisibasi" class="money" type="text" inputmode="numeric" autocomplete="off" maxlength="12" value="'+(v.kisiBasi!=null?fmtN(v.kisiBasi):'')+'"'+dis+'></div>'+
       '<div class="fld"><label for="f-bedel">Toplam bedel (₺)</label><input id="f-bedel" class="money" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="'+(v.bedel!=null?fmtN(v.bedel):'')+'"'+dis+'><span class="hint">Kişi sayısı × kişi başı fiyattan hesaplanır; elle de yazılabilir.</span></div>'+
       '<div class="fld"><label for="f-kapora">Alınan kapora (₺)</label><input id="f-kapora" class="money" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="'+(v.kapora!=null?fmtN(v.kapora):'')+'"'+dis+'></div>'+
+      '<div class="fld"><label for="f-kaptur">Kapora ödeme şekli</label><select id="f-kaptur"'+dis+'><option value="">Seçin…</option>'+KAP_TUR.map(function(t){return '<option'+(dt.kaporaTur===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select><span class="hint">Kapora, seçilen şekilde günlük kasaya kendiliğinden yazılır.</span></div>'+
     '</div>'+
     '<dl class="ozet"><div><dt>Kalan bakiye</dt><dd id="o-kalan">—</dd><small>Senet bu tutar üzerinden düzenlenir</small></div>'+
       '<div><dt>Son ödeme tarihi</dt><dd id="o-vade">'+fmtKisa(sonOdeme(tarih))+'</dd><small id="o-vade-not"></small></div></dl></div>'+
@@ -2793,11 +2795,14 @@ function save(){
   if(val('f-damat-tel')){dTel=telDuzelt(val('f-damat-tel'));if(!dTel){fail('Damat telefonu 10 haneli olmalı. Örnek: 535 123 45 67');$('f-damat-tel').focus();return;}}
   if(kisi!==null&&kisi<1){fail('Kişi sayısı en az 1 olmalı.');$('f-kisi').focus();return;}
   if(bedel!==null&&kapora!==null&&kapora>bedel){fail('Kapora, toplam bedelden büyük olamaz.');$('f-kapora').focus();return;}
+  var kapTur=KAP_TUR.indexOf(val('f-kaptur'))>=0?val('f-kaptur'):'',kapEski=(c.mode==='edit'&&!c.don&&c.rec&&c.rec.kapora>0);
+  if(st.para&&kapora>0&&!kapTur&&!kapEski){fail('Kaporanın nasıl alındığını seçin: nakit, havale / EFT ya da kredi kartı.');$('f-kaptur').focus();return;}
   var detay={gelinAd:adDuzelt(val('f-gelin')),gelinTel:gTel,damatAd:adDuzelt(val('f-damat')),damatTel:dTel,
     baslangic:val('f-baslangic'),araSicak:val('f-arasicak'),anaYemek:val('f-anayemek'),meyve:val('f-meyve'),tatli:val('f-tatli'),ikram:val('f-ikram'),
     akis:c.akis.map(function(a){return {saat:String(a.saat||'').trim(),ad:String(a.ad||'').trim()};}).filter(function(a){return a.saat||a.ad;})};
   if(c.ek.diger.some(function(d){return !String(d.ad||'').trim()&&String(d.detay||'').trim();})){fail('Ek hizmetin adını yazın.');return;}
   detay.ekHizmetler=ekYaz(c.ek);
+  if(kapTur)detay.kaporaTur=kapTur;
   var alan={musteri:musteri,telefon:tel,tur:val('f-tur'),sozlesme_tarihi:val('f-sozlesme-tarihi')||null,
     kisi:kisi,menu:val('f-menu'),kisi_basi:kisiBasi,bedel:bedel,kapora:kapora,notlar:val('f-not'),detay:detay,durum:'sozlesme',opsiyon_bitis:null};
   var btn=$('f-kaydet'),eski=btn.textContent;
