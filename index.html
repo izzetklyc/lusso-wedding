@@ -4094,7 +4094,7 @@ $('ayar-sekme').addEventListener('click',function(ev){
 /* Müşteri görüşmelerinin kaydı: kim, ne zaman, hangi organizasyon için görüşüldü; teklif, durum ve takip tarihi.
    Satış departmanı ve yönetici görür ve yazar. Kaydı silmeyi yönetici ya da kaydı açan kişi yapar. */
 var GR_DURUM=[['gorusuldu','Görüşüldü'],['teklif','Teklif verildi'],['dusunuyor','Düşünüyor'],['sozlesme','Sözleşme yapıldı'],['vazgecti','Vazgeçti']];
-var GR_KANAL=['Yüz yüze','Telefon','WhatsApp','Instagram','Web sitesi','Tavsiye','Diğer'];
+var GR_KANAL=['Yüz yüze','Telefon','WhatsApp','Instagram','Web sitesi','Tavsiye','Dış reklam','Diğer'];
 var GR_SUZ=[['acik','Açık takipler'],['bugun','Bugün aranacaklar'],['sozlesme','Sözleşme yapılanlar'],['vazgecti','Vazgeçenler'],['hepsi','Hepsi']];
 function grDurumAd(k){for(var i=0;i<GR_DURUM.length;i++)if(GR_DURUM[i][0]===k)return GR_DURUM[i][1];return k||'';}
 function grAcik(d){return d==='gorusuldu'||d==='teklif'||d==='dusunuyor';}
@@ -4247,7 +4247,7 @@ function grFormHtml(){
     '<div class="fld grtar ara"><label for="gr-f-takip">Tekrar arama tarihi</label><input type="date" id="gr-f-takip" data-gf="takip" value="'+esc(f.takip)+'"><small>Müşteriyi yeniden arayacağınız gün</small></div>'+
     '<div class="fld iki"><label for="gr-f-musteri">Müşteri (ad soyad)</label><input type="text" id="gr-f-musteri" data-gf="musteri" maxlength="120" autocomplete="off" placeholder="Ad Soyad" value="'+esc(f.musteri)+'"><small>Ad ve soyad birlikte; "Bey", "Hanım" yazmayın</small></div>'+
     '<div class="fld"><label for="gr-f-telefon">Telefon</label><input type="text" id="gr-f-telefon" data-gf="telefon" maxlength="40" autocomplete="off" inputmode="tel" placeholder="05xx xxx xx xx" value="'+esc(f.telefon)+'"></div>'+
-    '<div class="fld"><label for="gr-f-kanal">Nasıl ulaştı</label><select id="gr-f-kanal" data-gf="kanal">'+grSec(GR_KANAL,f.kanal,'—')+'</select></div>'+
+    '<div class="fld"><label for="gr-f-kanal">Nasıl ulaştı</label><select id="gr-f-kanal" data-gf="kanal">'+grSec(GR_KANAL,f.kanal,'Seçin…')+'</select></div>'+
     '<div class="fld"><label for="gr-f-tur">Organizasyon türü</label><select id="gr-f-tur" data-gf="tur">'+grSec(cfg.turler,f.tur,'—')+'</select></div>'+
     '<div class="fld"><label for="gr-f-dusunulen">Düşünülen tarih</label><input type="date" id="gr-f-dusunulen" data-gf="dusunulen" value="'+esc(f.dusunulen)+'"></div>'+
     '<div class="fld"><label for="gr-f-salon">Salon</label><select id="gr-f-salon" data-gf="salon">'+grSec(sal,f.salon,'—')+'</select></div>'+
@@ -4283,6 +4283,7 @@ function grKaydet(){
   var musteri=adDuzelt(f.musteri),eskiK=f.id?grBul(f.id):null,adH=(eskiK&&eskiK.musteri===musteri)?'':grAdHata(musteri);   /* eski kayıtta ad değiştirilmediyse yeniden sorulmaz */
   if(adH){var mi_=$('gr-f-musteri');if(mi_)mi_.focus();return grFormHata(adH);}
   if(f.telefon.replace(/\D/g,'').length<10){var ti_=$('gr-f-telefon');if(ti_)ti_.focus();return grFormHata('Müşterinin telefon numarasını eksiksiz yazın (en az 10 rakam).');}
+  if(GR_KANAL.indexOf(f.kanal)<0){var ki_=$('gr-f-kanal');if(ki_)ki_.focus();return grFormHata('Müşterinin bize nereden ulaştığını seçin ("Nasıl ulaştı" kutusu).');}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.tarih||''))return grFormHata('Görüşme tarihini seçin.');
   if(f.tarih>todayStr())return grFormHata('Görüşme tarihi bugünden ileri olamaz. Görüşmenin yapıldığı günü yazın; düğün günü "Düşünülen tarih", arama günü "Tekrar aranacağı tarih" alanına girilir.');
   if(grAcik(f.durum)&&!f.takip)return grFormHata('Müşterinin tekrar aranacağı tarihi seçin. (Sözleşme yapıldıysa ya da vazgeçtiyse durumu değiştirin.)');
